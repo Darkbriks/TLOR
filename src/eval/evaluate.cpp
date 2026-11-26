@@ -81,7 +81,7 @@ Evaluation evaluate(const Instance& instance, const Fleet& fleet, const State& s
     }
     const double low_fill = evaluation_params.contains("low_fill_threshold")
                                 ? evaluation_params.get_double("low_fill_threshold")
-                                : 0.5;
+                                : default_low_fill_threshold;
     if (!std::isfinite(low_fill) || low_fill < 0) {
         throw Error(Status::invalid_param, "low_fill_threshold must be a finite non-negative number");
     }

@@ -1,6 +1,7 @@
 #include <tlor/pipeline.hpp>
 
 #include <tlor/error.hpp>
+#include <tlor/evaluate.hpp>
 #include <tlor/simulate.hpp>
 #include <tlor/steps.hpp>
 
@@ -65,7 +66,33 @@ void prefixed(Params& into, const std::string& prefix, const Params& from) {
     }
 }
 
-Params recorded(const RollingOptions& o, const Validated& v) {
+void record_range(Params& into, const std::string& name, const Fleet& fleet, double Truck::* field) {
+    double low = fleet.truck(0).*field;
+    double high = low;
+    for (TruckId truck = 1; truck < fleet.truck_count(); ++truck) {
+        low = std::min(low, fleet.truck(truck).*field);
+        high = std::max(high, fleet.truck(truck).*field);
+    }
+    if (low == high) {
+        into.set(name, low);
+    } else {
+        into.set(name + ".min", low);
+        into.set(name + ".max", high);
+    }
+}
+
+void record_fleet(Params& into, const Fleet& fleet, Day first_day, Day last_day) {
+    into.set("fleet.trucks", std::int64_t{fleet.truck_count()});
+    record_range(into, "fleet.capacity_kg", fleet, &Truck::capacity_kg);
+    record_range(into, "fleet.max_work_s", fleet, &Truck::max_work_s);
+    std::int64_t available = 0;
+    for (Day day = first_day; day <= last_day; ++day) {
+        available += fleet.available_count(day);
+    }
+    into.set("fleet.available_truck_days", available);
+}
+
+Params recorded(const RollingOptions& o, const Validated& v, const Fleet& fleet) {
     Params p;
     p.set("first_day", std::int64_t{o.first_day});
     p.set("last_day", std::int64_t{o.last_day});
@@ -81,6 +108,11 @@ Params recorded(const RollingOptions& o, const Validated& v) {
         }
     }
     prefixed(p, "weight.", o.weights);
+    record_fleet(p, fleet, o.first_day, o.last_day);
+    prefixed(p, "evaluation.", o.evaluation);
+    if (!o.evaluation.contains("low_fill_threshold")) {
+        p.set("evaluation.low_fill_threshold", default_low_fill_threshold);
+    }
     return p;
 }
 
@@ -178,7 +210,7 @@ RollingResult run_rolling(const Instance& instance, const Fleet& fleet, const St
     const Validated validated = validated_params(options);
     const Demand& actual = realized != nullptr ? *realized : instance.demand();
     if (report != nullptr) {
-        report->begin_call(CallInfo{"rolling", method_label(options), recorded(options, validated),
+        report->begin_call(CallInfo{"rolling", method_label(options), recorded(options, validated, fleet),
                                     {instance.node_count(), instance.active_point_count(), instance.day_count(),
                                      fleet.truck_count()}});
     }
