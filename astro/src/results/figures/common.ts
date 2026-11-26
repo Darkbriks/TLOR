@@ -68,3 +68,17 @@ export function svgText(x: number, y: number, text: string, o: FigureOptions, an
     t.textContent = text;
     return t;
 }
+
+export function rampColour(t: number): string {
+    const i = Math.max(0, Math.min(1, t)) * (BLUES.length - 2) + 1;
+    const lo = Math.floor(i);
+    const hi = Math.min(BLUES.length - 1, lo + 1);
+    const mix = (a: string, b: string, f: number) => {
+        const pa = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16));
+        const pb = [1, 3, 5].map((k) => parseInt(b.slice(k, k + 2), 16));
+        return `#${pa.map((v, k) => Math.round(v + (pb[k] - v) * f).toString(16).padStart(2, '0')).join('')}`;
+    };
+    return mix(BLUES[lo], BLUES[hi], i - lo);
+}
+
+export const utcDay = (date: string): Date => new Date(`${date}T00:00:00Z`);

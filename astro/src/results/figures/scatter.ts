@@ -2,7 +2,7 @@ import * as Plot from '@observablehq/plot';
 import { scatterData, type ScatterPoint } from '../compare.ts';
 import { indicatorHeader, indicatorInfo } from '../labels.ts';
 import type { Row } from '../model.ts';
-import { BLUES, GREY, plotStyle, seriesColour, type Figure } from './common.ts';
+import { GREY, plotStyle, rampColour, seriesColour, type Figure } from './common.ts';
 import { appendLegend, appendRamp, legendHeight, rampHeight } from './legend.ts';
 
 export function scatterFigure(
@@ -20,8 +20,6 @@ export function scatterFigure(
         const others = points.filter((p) => !slots.has(p.id));
         const cs = others.map((p) => p.c).filter((c): c is number => c !== null);
         const domain: [number, number] = cs.length > 0 ? [Math.min(...cs), Math.max(...cs)] : [0, 1];
-        const ramp = Plot.scale({ color: { type: 'linear', domain: [0, 1], range: [BLUES[1], BLUES[6]] } });
-        const rampColour = (t: number) => String(ramp.apply(t));
         const colourOfC = (c: number | null) =>
             c === null ? GREY : rampColour(domain[1] > domain[0] ? (c - domain[0]) / (domain[1] - domain[0]) : 0.5);
         const entries = ticked.map((p) => ({ label: p.name, colour: seriesColour(slots, p.id, o) }));

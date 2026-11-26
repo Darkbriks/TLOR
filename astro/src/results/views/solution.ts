@@ -1,9 +1,11 @@
 import { indicatorsTable } from '../compare.ts';
+import { DAILY_QUANTITIES, type DailyKey } from '../daily.ts';
+import { dailyFigure, fillFigure, trucksFigure } from '../figures/daily.ts';
 import { indicatorsFigure } from '../figures/indicators.ts';
 import { INDICATOR_NAMES, indicatorHeader, indicatorInfo } from '../labels.ts';
 import { tickedRows, type Store } from '../state.ts';
 import type { Table } from '../table.ts';
-import { h, on } from './dom.ts';
+import { h, on, selector } from './dom.ts';
 import { figureBlock } from './figure.ts';
 import { tableBlock } from './table.ts';
 
@@ -54,6 +56,46 @@ export function renderSolution(root: HTMLElement, store: Store): void {
                 figure: indicatorsFigure(withCall, s.slots, s.indicators),
                 names: withCall.map((r) => r.name),
                 controls: [indicatorPicker(store)],
+            }),
+        );
+    }
+    const withSolution = rows.filter((r) => r.solution !== null);
+    if (withSolution.length < rows.length) {
+        parts.push(h('p', { class: 'rv-hint' }, 'Rows without attached solution files are left out of the figures below.'));
+    }
+    if (withSolution.length > 0) {
+        const names = withSolution.map((r) => r.name);
+        const quantity = DAILY_QUANTITIES.some((q) => q.key === s.daily) ? (s.daily as DailyKey) : 'distance_m';
+        const heatmap = withSolution.find((r) => r.id === s.heatmapRow) ?? withSolution[0];
+        parts.push(
+            figureBlock({
+                id: `daily-${quantity}`,
+                title: 'Day by day',
+                figure: dailyFigure(withSolution, s.slots, quantity),
+                names,
+                controls: [
+                    selector(
+                        'Quantity',
+                        DAILY_QUANTITIES.map((q): [string, string] => [q.key, q.unit ? `${q.label} (${q.unit})` : q.label]),
+                        quantity,
+                        (v) => store.update((st) => (st.daily = v)),
+                    ),
+                ],
+            }),
+            figureBlock({ id: 'fill-rate', title: 'Fill rate at collection', figure: fillFigure(withSolution, s.slots), names }),
+            figureBlock({
+                id: 'trucks',
+                title: 'Work per truck and day',
+                figure: trucksFigure(heatmap),
+                names: [heatmap.name],
+                controls: [
+                    selector(
+                        'Run',
+                        withSolution.map((r): [string, string] => [r.id, r.name]),
+                        heatmap.id,
+                        (v) => store.update((st) => (st.heatmapRow = v)),
+                    ),
+                ],
             }),
         );
     }
