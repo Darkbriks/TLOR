@@ -93,6 +93,8 @@ also only warns, unless `LIARA_DOCS_API=true` is set.
     - pages/
       - index.astro the landing page and its cards
       - 404.astro the not-found page
+      - results/ the results viewer page and its two map data files
+    - results/ the results viewer's TypeScript, its styles and its tests
     - layouts/HubLayout.astro the shell of the 404 page
     - content/
       - docs/ **filled by the workflow**, ignored by git
@@ -119,6 +121,7 @@ also only warns, unless `LIARA_DOCS_API=true` is set.
 | `/TLOR/about/readme/` | `README.md` |
 | `/TLOR/api/` | The API overview |
 | `/TLOR/api/<group>/…` | Generated pages, by kind: `headers`, `namespaces`, `classes`, `concepts` |
+| `/TLOR/results/` | The [results viewer](../../library/results-viewer/) |
 
 The base path is set once, as `base` in `astro.config.mjs`. Astro prefixes
 every link it generates with it, and `content.config.ts` hands it to the API
@@ -142,6 +145,31 @@ A few properties follow from how it is written:
 - **One page per header.** This is the `file` layout, the default. A `symbol`
   layout, with one page per symbol, exists for large C++ surfaces; switch to it
   by passing `split: 'symbol'` to `doxygenLoader()` in `content.config.ts`.
+
+### 3.3 The results viewer
+
+The results viewer is an ordinary Astro page, `src/pages/results/index.astro`,
+rendered through Starlight so it keeps the header, sidebar and theme. Its
+script is the TypeScript in `src/results/`, bundled for that page only; the
+PDF export libraries are loaded the first time something is exported.
+
+The map needs two files, which `astro build` computes from the repository
+(the dev server computes them on request):
+
+| File | Source |
+| --- | --- |
+| `results/map-points.json` | `data/tables/active_points.csv`: index, coordinates, place name, active, depot |
+| `results/map-roads.json` | `Maps/offline map/data/Serre-poncon.json`: the road lines only, simplified to 5 m and rounded to 5 decimals |
+
+Both are produced by endpoints next to the page (`map-points.json.ts`,
+`map-roads.json.ts`), which read the sources relative to `astro/`, so the
+build must run from there. The sources are only read.
+
+The parts of the viewer that do not touch the page (reading files, tables,
+LaTeX and CSV, day-by-day series, map data) have tests, run by `npm test` in
+`astro/` with Node's own test runner. The `viewer` job of
+`.github/workflows/tests.yml` runs them on every pull request, then builds the
+site and checks that the page and both map files are there.
 
 ## 4. Building locally
 
@@ -188,6 +216,7 @@ mkdir -p astro/build/xml
 | What Doxygen reads | `Doxyfile` — its output settings are overridden |
 | Sidebar, title, base path, social links | `astro/astro.config.mjs` |
 | The landing page | `astro/src/pages/index.astro` |
+| The results viewer | `astro/src/results/` and `astro/src/pages/results/` |
 | Colours, typography, spacing | `astro/styles/` |
 | The markup of API pages | `astro/api/` |
 | Build and deployment steps | `.github/workflows/deploy.yml` |
