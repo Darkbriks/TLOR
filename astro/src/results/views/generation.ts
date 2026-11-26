@@ -1,10 +1,12 @@
 import { colourOf, isDarkTheme } from '../figures/common.ts';
+import { phaseBars, phaseIcicle } from '../figures/phases.ts';
 import { formatValue } from '../labels.ts';
 import type { Row } from '../model.ts';
 import { flattenPhases, phaseTable } from '../phases.ts';
 import { slug, tickedRows, type Store } from '../state.ts';
 import type { Table } from '../table.ts';
 import { h, on } from './dom.ts';
+import { figureBlock } from './figure.ts';
 import { tableBlock } from './table.ts';
 
 const collapsed = new Set<string>();
@@ -111,6 +113,12 @@ export function renderGeneration(root: HTMLElement, store: Store): void {
             table,
             cellClass: (r, c) => (c > 0 && differs.has(r) ? 'rv-differs' : null),
         }),
-        ...rows.map(phaseBlock),
+        rows.length >= 2
+            ? figureBlock({ id: 'phases', title: 'Time per phase', figure: phaseBars(rows, s.slots), names: rows.map((r) => r.name) })
+            : '',
+        ...rows.flatMap((r) => [
+            phaseBlock(r),
+            figureBlock({ id: 'phase-icicle', title: `Phase breakdown: ${r.name}`, figure: phaseIcicle(r.call!), names: [r.name] }),
+        ]),
     );
 }

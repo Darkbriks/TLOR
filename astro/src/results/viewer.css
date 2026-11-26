@@ -179,3 +179,43 @@
     cursor: pointer;
     user-select: none;
 }
+
+.rv-figure {
+    margin-top: 0.5rem;
+    width: 100%;
+    min-height: 2rem;
+}
+
+.rv-export select,
+.rv-width input {
+    font: inherit;
+    font-size: var(--sl-text-xs);
+    padding: 0.15rem 0.3rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+}
+
+.rv-width {
+    font-size: var(--sl-text-xs);
+}
+
+.rv-width input {
+    width: 4.5em;
+}
+
+.rv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+}
+
+.rv .rv-controls > *,
+.rv .rv-export > *,
+.rv .rv-figure > * {
+    margin-top: 0;
+}
