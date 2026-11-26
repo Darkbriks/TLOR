@@ -1,0 +1,151 @@
+{
+  "calls": [
+    {
+      "counters": {},
+      "indicators": {
+        "collected_kg": 443302.07000000007,
+        "collections": 1099.0,
+        "distance_m": 5341260.2540000025,
+        "low_fill_collections": 18.0,
+        "mean_fill_at_collection": 0.8668047297748054,
+        "overflow_kg_days": 0.0,
+        "overflow_point_days": 0.0,
+        "overtime_s": 0.0,
+        "routes": 72.0,
+        "service_s": 197820.0,
+        "travel_s": 415092.9,
+        "trucks_used": 48.0,
+        "work_s": 612912.9,
+        "workload_imbalance_s": 39100.8
+      },
+      "instance": {
+        "active_points": 300,
+        "days": 63,
+        "nodes": 329,
+        "trucks": 6
+      },
+      "method": "threshold+nearest_neighbour",
+      "params": {
+        "check_each_step": false,
+        "first_day": 0,
+        "horizon": 7,
+        "last_day": 62,
+        "route.criterion": "distance",
+        "schedule.threshold": 0.85,
+        "schedule.use_point_threshold": true,
+        "step": 1
+      },
+      "phases": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "count": 63,
+                  "counters": {
+                    "collections": 7091
+                  },
+                  "max_ns": 16461,
+                  "min_ns": 2920,
+                  "name": "due_days",
+                  "total_ns": 664475
+                }
+              ],
+              "count": 63,
+              "counters": {},
+              "max_ns": 16731,
+              "min_ns": 3070,
+              "name": "call:schedule/threshold",
+              "total_ns": 674825
+            }
+          ],
+          "count": 63,
+          "counters": {},
+          "max_ns": 17901,
+          "min_ns": 3770,
+          "name": "schedule",
+          "total_ns": 724227
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "count": 44,
+                  "counters": {
+                    "candidates_evaluated": 21715
+                  },
+                  "max_ns": 38801,
+                  "min_ns": 510,
+                  "name": "construction",
+                  "total_ns": 319295
+                }
+              ],
+              "count": 44,
+              "counters": {},
+              "max_ns": 38931,
+              "min_ns": 630,
+              "name": "call:route/nearest_neighbour",
+              "total_ns": 325035
+            }
+          ],
+          "count": 63,
+          "counters": {},
+          "max_ns": 64881,
+          "min_ns": 8570,
+          "name": "route",
+          "total_ns": 1587586
+        },
+        {
+          "children": [],
+          "count": 63,
+          "counters": {},
+          "max_ns": 10690,
+          "min_ns": 2180,
+          "name": "simulate",
+          "total_ns": 219811
+        },
+        {
+          "children": [],
+          "count": 1,
+          "counters": {},
+          "max_ns": 465868,
+          "min_ns": 465868,
+          "name": "check",
+          "total_ns": 465868
+        },
+        {
+          "children": [],
+          "count": 1,
+          "counters": {},
+          "max_ns": 461327,
+          "min_ns": 461327,
+          "name": "evaluate",
+          "total_ns": 461327
+        }
+      ],
+      "seed": null,
+      "series": {},
+      "status": "ok",
+      "step": "rolling",
+      "wall_ns": 3530521
+    }
+  ],
+  "context": {
+    "build_type": "Release",
+    "compiler": "Clang 23.1.3",
+    "git_commit": "7a1595a",
+    "library_version": "0.1.0",
+    "os": "Linux",
+    "started_at": "2026-11-24T11:58:47Z",
+    "user": {
+      "command_line": "TLOR --tables data/tables --maps Maps/offline map/data --out local/runs/baseline --trucks 6 --truck-capacity-kg 10000 --truck-max-work-s 28800 --weekends-off --report local/runs/baseline/report.json",
+      "first_date": "2023-04-14"
+    }
+  },
+  "counters": {},
+  "phases": [],
+  "schema_version": 1
+}
