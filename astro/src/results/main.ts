@@ -3,6 +3,7 @@ import { renderCompare } from './views/compare.ts';
 import { h } from './views/dom.ts';
 import { renderGeneration } from './views/generation.ts';
 import { mountLoad } from './views/load.ts';
+import { renderSolution } from './views/solution.ts';
 
 const root = document.getElementById('results-viewer');
 if (root) {
@@ -17,6 +18,7 @@ if (root) {
     const render = () => {
         renderCompare(compare, store);
         renderGeneration(generation, store);
+        renderSolution(solution, store);
     };
     store.subscribe(render);
     new MutationObserver(() => store.update(() => {})).observe(document.documentElement, {

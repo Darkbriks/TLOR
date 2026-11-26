@@ -219,3 +219,31 @@
 .rv .rv-figure > * {
     margin-top: 0;
 }
+
+.rv-picker summary {
+    cursor: pointer;
+}
+
+.rv-picker[open] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.1rem 1rem;
+}
+
+.rv-picker[open] summary {
+    grid-column: 1 / -1;
+}
+
+.rv .rv-picker > * {
+    margin-top: 0;
+}
+
+.rv-select select {
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    padding: 0.1rem 0.3rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+}

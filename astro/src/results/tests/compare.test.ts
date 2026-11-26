@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comparisonTable, sortRows, varyingContext, varyingParams } from '../compare.ts';
+import {
+    comparisonTable,
+    indicatorsTable,
+    numericVaryingParams,
+    scatterData,
+    sortRows,
+    varyingContext,
+    varyingParams,
+} from '../compare.ts';
 import { rowWith } from './helpers.ts';
 
 test('only parameters that differ are varying', () => {
@@ -30,4 +38,24 @@ test('the comparison table shows varying parameters then the indicators', () => 
     assert.deepEqual(table.columns.slice(0, 4).map((c) => c.header), ['Run', 'Method', 'schedule.threshold', 'Time (ms)']);
     assert.equal(table.columns.length, 4 + 14);
     assert.equal(table.columns[3].csvHeader, 'wall_ns');
+});
+
+test('scatter data keeps rows with both indicators and a numeric colour', () => {
+    const a = rowWith({ 'schedule.threshold': 0.8, 'route.criterion': 'distance' }, {}, { distance_m: 1, routes: 2 });
+    const b = rowWith({ 'schedule.threshold': 0.9, 'route.criterion': 'duration' }, {}, { distance_m: 3, routes: null });
+    assert.deepEqual(numericVaryingParams([a, b]), ['schedule.threshold']);
+    assert.deepEqual(
+        scatterData([a, b], 'distance_m', 'routes', 'schedule.threshold').map((p) => [p.x, p.y, p.c]),
+        [[1, 2, 0.8]],
+    );
+});
+
+test('the indicators table has one line per indicator and one column per row', () => {
+    const a = rowWith({}, {}, { distance_m: 1000 });
+    const t = indicatorsTable([a, rowWith({})]);
+    assert.equal(t.rows.length, 14);
+    assert.equal(t.columns.length, 3);
+    assert.equal(t.columns[0].csvHeader, 'indicator');
+    assert.equal(t.rows[0][1].text, '1.0');
+    assert.equal(t.rows[0][2].text, '');
 });

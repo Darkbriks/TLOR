@@ -35,3 +35,36 @@ export function seriesColour(slots: ReadonlyMap<string, number>, id: string, o: 
 export function textWidth(text: string, o: FigureOptions): number {
     return text.length * 0.55 * o.fontSize;
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const INHERITED = ['fill', 'font-family', 'font-size', 'font-variant', 'text-anchor'];
+
+export function composeSvg(width: number, height: number, panels: { svg: SVGSVGElement; x: number; y: number }[]): SVGSVGElement {
+    const root = document.createElementNS(SVG_NS, 'svg');
+    root.setAttribute('width', String(width));
+    root.setAttribute('height', String(height));
+    root.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    for (const panel of panels) {
+        const group = document.createElementNS(SVG_NS, 'g');
+        group.setAttribute('transform', `translate(${panel.x},${panel.y})`);
+        for (const name of INHERITED) {
+            const value = panel.svg.getAttribute(name);
+            if (value !== null) group.setAttribute(name, value);
+        }
+        if (!root.hasAttribute('style')) root.setAttribute('style', panel.svg.getAttribute('style') ?? '');
+        group.append(...[...panel.svg.childNodes].filter((n) => n.nodeName !== 'style'));
+        root.append(group);
+    }
+    return root;
+}
+
+export function svgText(x: number, y: number, text: string, o: FigureOptions, anchor = 'start'): SVGTextElement {
+    const t = document.createElementNS(SVG_NS, 'text');
+    t.setAttribute('x', String(x));
+    t.setAttribute('y', String(y));
+    t.setAttribute('text-anchor', anchor);
+    t.setAttribute('font-size', String(o.fontSize));
+    t.setAttribute('fill', o.print ? 'black' : 'currentColor');
+    t.textContent = text;
+    return t;
+}

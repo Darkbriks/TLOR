@@ -45,7 +45,7 @@ export function figureBlock(o: FigureBlockOptions): HTMLElement {
     new ResizeObserver(() => requestAnimationFrame(draw)).observe(host);
     return h(
         'div',
-        { class: 'rv-block', id: `rv-${o.id}` },
+        { class: 'rv-block rv-figure-block', 'data-figure': o.id },
         h('div', { class: 'rv-block-header' }, h('h3', {}, o.title), exportControl(o)),
         o.controls && o.controls.length > 0 ? h('div', { class: 'rv-controls' }, ...o.controls) : null,
         host,

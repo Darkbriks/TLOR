@@ -99,3 +99,46 @@ export function comparisonTable(rows: Row[]): Table {
     });
     return { columns, rows: body };
 }
+
+export function numericVaryingParams(rows: Row[]): string[] {
+    return varyingParams(rows).varying.filter((key) =>
+        rows.every((r) => {
+            const v = r.call?.params[key];
+            return v === undefined || v === null || typeof v === 'number';
+        }),
+    );
+}
+
+export interface ScatterPoint {
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    c: number | null;
+}
+
+export function scatterData(rows: Row[], x: string, y: string, colourBy: string | null): ScatterPoint[] {
+    return rows.flatMap((r) => {
+        const vx = r.call?.indicators?.[x];
+        const vy = r.call?.indicators?.[y];
+        if (typeof vx !== 'number' || typeof vy !== 'number') return [];
+        const c = colourBy === null ? null : r.call?.params[colourBy];
+        return [{ id: r.id, name: r.name, x: vx, y: vy, c: typeof c === 'number' ? c : null }];
+    });
+}
+
+export function indicatorsTable(rows: Row[]): Table {
+    return {
+        columns: [
+            { header: 'Indicator', csvHeader: 'indicator', align: 'l' },
+            ...rows.map((r): Column => ({ header: r.name, csvHeader: r.name, align: 'r' })),
+        ],
+        rows: INDICATOR_NAMES.map((name) => [
+            { text: indicatorHeader(name), raw: name },
+            ...rows.map((r): Cell => {
+                const v = r.call?.indicators?.[name] ?? null;
+                return { text: formatIndicator(name, v), raw: v };
+            }),
+        ]),
+    };
+}

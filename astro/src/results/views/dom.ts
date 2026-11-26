@@ -17,3 +17,15 @@ export function on<E extends HTMLElement>(element: E, type: string, listener: (e
     element.addEventListener(type, listener);
     return element;
 }
+
+export function selector(
+    label: string,
+    options: [string, string][],
+    current: string,
+    onChange: (value: string) => void,
+): HTMLLabelElement {
+    const select = h('select', {}, ...options.map(([value, text]) => h('option', { value }, text)));
+    select.value = current;
+    on(select, 'change', () => onChange(select.value));
+    return h('label', { class: 'rv-select' }, `${label} `, select);
+}
