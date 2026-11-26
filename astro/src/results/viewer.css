@@ -1,0 +1,133 @@
+:root:root {
+    --sl-content-width: 90rem;
+}
+
+.rv-drop {
+    border: 2px dashed var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.rv-drop--over {
+    border-color: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+}
+
+.rv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 0;
+}
+
+.rv-block-header .rv-actions {
+    justify-content: flex-end;
+}
+
+.rv-button {
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    padding: 0.35rem 0.8rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+.rv-button:hover {
+    border-color: var(--sl-color-accent);
+}
+
+.rv-button--small {
+    font-size: var(--sl-text-xs);
+    padding: 0.2rem 0.6rem;
+}
+
+.rv-status,
+.rv-hint {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+}
+
+.rv-notices li,
+.rv-error {
+    color: var(--sl-color-orange-high);
+}
+
+.rv-block {
+    margin-top: 1.5rem;
+}
+
+.rv-block-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.rv-block-header h3 {
+    margin: 0;
+}
+
+.rv-scroll {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+}
+
+.rv-scroll .rv-table {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.rv-table th,
+.rv-table td {
+    white-space: nowrap;
+}
+
+.rv-num {
+    text-align: right;
+}
+
+.rv-sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.rv-best {
+    font-weight: 700;
+}
+
+.rv-differs {
+    background: var(--sl-color-accent-low);
+}
+
+.rv-tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rv-swatch {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 2px;
+}
+
+.rv-constants code {
+    font-size: var(--sl-text-xs);
+}
+
+.rv .rv-actions > *,
+.rv .rv-block-header > *,
+.rv .rv-tick > *,
+.rv .rv-scroll > * {
+    margin-top: 0;
+}

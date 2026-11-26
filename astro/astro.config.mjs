@@ -48,6 +48,7 @@ export default defineConfig({
                     label: SECTION_LABELS[SECTIONS.guide],
                     items: [{ autogenerate: { directory: SECTIONS.guide } }],
                 },
+                { label: 'Results viewer', link: 'results/' },
                 {
                     label: SECTION_LABELS[SECTIONS.api],
                     items: [
