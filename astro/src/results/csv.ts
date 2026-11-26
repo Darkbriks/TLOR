@@ -1,12 +1,12 @@
 import type { RouteStat, ScheduleEntry } from './model.ts';
 import { LoadError } from './report.ts';
 
-interface CsvRecord {
+export interface CsvRecord {
     line: number;
     cell: (name: string) => string;
 }
 
-function records(text: string, path: string, required: readonly string[]): CsvRecord[] {
+export function records(text: string, path: string, required: readonly string[]): CsvRecord[] {
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
     const header = (lines[0] ?? '').split(';').map((s) => s.trim());
     for (const name of required) {

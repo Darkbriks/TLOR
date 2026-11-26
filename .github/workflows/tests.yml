@@ -96,3 +96,6 @@ jobs:
           cp ../README.md src/content/docs/about/
           cp -a ../docs/. src/content/docs/guides/
           npm run build
+
+      - name: Check the results viewer files
+        run: test -s dist/results/index.html && test -s dist/results/map-points.json && test -s dist/results/map-roads.json
