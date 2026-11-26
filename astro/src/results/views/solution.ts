@@ -7,6 +7,7 @@ import { tickedRows, type Store } from '../state.ts';
 import type { Table } from '../table.ts';
 import { h, on, selector } from './dom.ts';
 import { figureBlock } from './figure.ts';
+import { mapBlock } from './map.ts';
 import { tableBlock } from './table.ts';
 
 function bestInRows(table: Table): Set<string> {
@@ -99,5 +100,7 @@ export function renderSolution(root: HTMLElement, store: Store): void {
             }),
         );
     }
+    const map = mapBlock(store);
+    if (map) parts.push(map);
     root.append(...parts);
 }

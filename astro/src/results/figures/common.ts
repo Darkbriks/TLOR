@@ -69,16 +69,20 @@ export function svgText(x: number, y: number, text: string, o: FigureOptions, an
     return t;
 }
 
+export const GREYS: readonly string[] = ['#e1e0d9', '#c3c2b7', '#898781', '#52514e', '#0b0b0b'];
+
+export function mixRamp(t: number, stops: readonly string[]): string {
+    const i = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+    const lo = Math.min(stops.length - 2, Math.floor(i));
+    const f = i - lo;
+    const parse = (c: string) => [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
+    const a = parse(stops[lo]);
+    const b = parse(stops[lo + 1]);
+    return `#${a.map((v, k) => Math.round(v + (b[k] - v) * f).toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function rampColour(t: number): string {
-    const i = Math.max(0, Math.min(1, t)) * (BLUES.length - 2) + 1;
-    const lo = Math.floor(i);
-    const hi = Math.min(BLUES.length - 1, lo + 1);
-    const mix = (a: string, b: string, f: number) => {
-        const pa = [1, 3, 5].map((k) => parseInt(a.slice(k, k + 2), 16));
-        const pb = [1, 3, 5].map((k) => parseInt(b.slice(k, k + 2), 16));
-        return `#${pa.map((v, k) => Math.round(v + (pb[k] - v) * f).toString(16).padStart(2, '0')).join('')}`;
-    };
-    return mix(BLUES[lo], BLUES[hi], i - lo);
+    return mixRamp(t, BLUES.slice(1));
 }
 
 export const utcDay = (date: string): Date => new Date(`${date}T00:00:00Z`);

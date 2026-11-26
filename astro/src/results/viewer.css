@@ -247,3 +247,13 @@
     background: var(--sl-color-bg);
     color: var(--sl-color-text);
 }
+
+.rv-date {
+    font-variant-numeric: tabular-nums;
+    min-width: 6.5em;
+}
+
+.rv-controls input[type='range'] {
+    flex: 1 1 12rem;
+    max-width: 30rem;
+}
