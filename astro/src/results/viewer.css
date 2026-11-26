@@ -53,7 +53,7 @@
 
 .rv-notices li,
 .rv-error {
-    color: var(--sl-color-orange-high);
+    color: var(--sl-color-orange);
 }
 
 .rv-block {
@@ -130,4 +130,52 @@
 .rv .rv-tick > *,
 .rv .rv-scroll > * {
     margin-top: 0;
+}
+
+.rv-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1rem;
+}
+
+.rv .rv-cards > * {
+    margin-top: 0;
+}
+
+.rv-card {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-size: var(--sl-text-sm);
+}
+
+.rv-card h4 {
+    margin: 0 0 0.5rem;
+}
+
+.rv-context {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15rem 0.75rem;
+    margin: 0;
+}
+
+.rv .rv-context > * {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.rv-context dt {
+    color: var(--sl-color-gray-3);
+}
+
+.rv-warning,
+.rv-violation {
+    color: var(--sl-color-orange);
+    font-weight: 600;
+}
+
+.rv-toggle {
+    cursor: pointer;
+    user-select: none;
 }

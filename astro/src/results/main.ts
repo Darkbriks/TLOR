@@ -1,6 +1,7 @@
 import { createStore } from './state.ts';
 import { renderCompare } from './views/compare.ts';
 import { h } from './views/dom.ts';
+import { renderGeneration } from './views/generation.ts';
 import { mountLoad } from './views/load.ts';
 
 const root = document.getElementById('results-viewer');
@@ -15,6 +16,7 @@ if (root) {
     mountLoad(load, store);
     const render = () => {
         renderCompare(compare, store);
+        renderGeneration(generation, store);
     };
     store.subscribe(render);
     new MutationObserver(() => store.update(() => {})).observe(document.documentElement, {

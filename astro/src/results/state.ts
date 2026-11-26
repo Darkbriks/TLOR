@@ -1,6 +1,6 @@
 import { INDICATOR_NAMES } from './labels.ts';
 import { buildRows } from './load.ts';
-import type { InputFile, Loaded } from './model.ts';
+import type { InputFile, Loaded, Row } from './model.ts';
 import { prune } from './selection.ts';
 
 export interface ViewerState {
@@ -69,4 +69,17 @@ export function clearFiles(store: Store): void {
         s.files.clear();
         rebuild(s);
     });
+}
+
+export function tickedRows(s: ViewerState): Row[] {
+    return s.loaded.rows
+        .filter((r) => s.slots.has(r.id))
+        .sort((a, b) => (s.slots.get(a.id) ?? 0) - (s.slots.get(b.id) ?? 0));
+}
+
+export function slug(text: string): string {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9.]+/g, '-')
+        .replace(/^-+|-+$/g, '');
 }
