@@ -77,6 +77,10 @@ For the ticked rows:
 - **Phases**: the phase tree with counts, times, share of the parent phase
   and counters (click a phase to fold it), and the same tree as a figure. With
   two rows or more, a figure compares the time of the top-level phases.
+  When one phase takes far more time than another (more than 20 times), the
+  *Scale* selector, on *Auto* by default, switches both figures to a
+  logarithmic scale so that the short phases stay readable; the labels keep
+  the real times. Choose *Linear* for widths proportional to time.
 
 ## 4. Solution: what each solution is worth and looks like
 
