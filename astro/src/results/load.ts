@@ -20,6 +20,8 @@ export function isCandidate(path: string): boolean {
 }
 
 interface Group {
+    dir: string;
+    batch: number | undefined;
     reports: Report[];
     solution: Solution | null;
 }
@@ -72,10 +74,11 @@ export function buildRows(files: InputFile[]): Loaded {
     for (const file of [...files].sort((a, b) => byText(a.path, b.path))) {
         if (!isCandidate(file.path)) continue;
         const { dir } = split(file.path);
-        let group = groups.get(dir);
+        const key = `${file.batch ?? ''}|${dir}`;
+        let group = groups.get(key);
         if (!group) {
-            group = { reports: [], solution: null };
-            groups.set(dir, group);
+            group = { dir, batch: file.batch, reports: [], solution: null };
+            groups.set(key, group);
         }
         try {
             readFile(file, group);
@@ -85,21 +88,23 @@ export function buildRows(files: InputFile[]): Loaded {
         }
     }
     const rows: Row[] = [];
-    for (const dir of [...groups.keys()].sort(byText)) {
-        const { reports, solution } = groups.get(dir)!;
+    for (const key of [...groups.keys()].sort(byText)) {
+        const group = groups.get(key)!;
+        const { dir, reports, solution } = group;
+        const prefix = group.batch === undefined ? '' : `${group.batch}:`;
         if (reports.length === 0) {
             if (solution) {
-                rows.push({ id: `${dir}/`, name: baseName(null, dir), dir, report: null, callIndex: null, call: null, solution });
+                rows.push({ id: `${prefix}${dir}/`, name: baseName(null, dir), dir, report: null, callIndex: null, call: null, solution });
             }
             continue;
         }
-        const { target, reason } = attachment({ reports, solution });
+        const { target, reason } = attachment(group);
         if (solution && target === null) notices.push(`${dir || '.'}: solution files not attached (${reason})`);
         for (const report of reports) {
             report.calls.forEach((call, i) => {
                 const base = baseName(report, dir);
                 rows.push({
-                    id: `${report.path}#${i}`,
+                    id: `${prefix}${report.path}#${i}`,
                     name: report.calls.length > 1 ? `${base} #${i} ${call.step}` : base,
                     dir,
                     report,

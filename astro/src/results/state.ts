@@ -4,6 +4,7 @@ import { prune } from './selection.ts';
 
 export interface ViewerState {
     files: Map<string, InputFile>;
+    batches: number;
     loaded: Loaded;
     slots: Map<string, number>;
     tickError: string | null;
@@ -24,6 +25,7 @@ export interface Store {
 export function createStore(): Store {
     const state: ViewerState = {
         files: new Map(),
+        batches: 0,
         loaded: { rows: [], notices: [] },
         slots: new Map(),
         tickError: null,
@@ -58,7 +60,12 @@ function rebuild(s: ViewerState): void {
 
 export function addFiles(store: Store, files: InputFile[]): void {
     store.update((s) => {
-        for (const file of files) s.files.set(file.path, file);
+        s.batches += 1;
+        for (const file of files) {
+            const loose = !file.path.includes('/');
+            const kept = loose ? { ...file, batch: s.batches } : file;
+            s.files.set(loose ? `${s.batches}:${file.path}` : file.path, kept);
+        }
         rebuild(s);
     });
 }

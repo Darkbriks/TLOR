@@ -77,6 +77,7 @@ export interface Row {
 export interface InputFile {
     path: string;
     text: string;
+    batch?: number;
 }
 
 export interface Loaded {
