@@ -1,5 +1,6 @@
 import { buildRows } from './load.ts';
 import type { InputFile, Loaded, Row } from './model.ts';
+import type { ScaleChoice } from './phases.ts';
 import { prune } from './selection.ts';
 
 export interface ViewerState {
@@ -12,6 +13,7 @@ export interface ViewerState {
     scatter: { x: string; y: string; colourBy: string | null };
     hiddenIndicators: string[];
     daily: string;
+    phaseScale: ScaleChoice;
     heatmapRow: string | null;
     map: { date: string | null; shown: [string | null, string | null] };
 }
@@ -34,6 +36,7 @@ export function createStore(): Store {
         scatter: { x: 'distance_m', y: 'overflow_kg_days', colourBy: null },
         hiddenIndicators: [],
         daily: 'distance_m',
+        phaseScale: 'auto',
         heatmapRow: null,
         map: { date: null, shown: [null, null] },
     };

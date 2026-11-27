@@ -2,10 +2,10 @@ import { colourOf, isDarkTheme } from '../figures/common.ts';
 import { phaseBars, phaseIcicle } from '../figures/phases.ts';
 import { formatValue } from '../labels.ts';
 import type { Row } from '../model.ts';
-import { flattenPhases, phaseTable } from '../phases.ts';
+import { flattenPhases, phaseTable, type ScaleChoice } from '../phases.ts';
 import { slug, tickedRows, type Store } from '../state.ts';
 import type { Table } from '../table.ts';
-import { h, on } from './dom.ts';
+import { h, on, selector } from './dom.ts';
 import { figureBlock } from './figure.ts';
 import { tableBlock } from './table.ts';
 
@@ -104,6 +104,20 @@ export function renderGeneration(root: HTMLElement, store: Store): void {
     if (rows.length === 0) return;
     const dark = isDarkTheme();
     const { table, differs } = parameterTable(rows);
+    const scale = () =>
+        selector(
+            'Scale',
+            [
+                ['auto', 'Auto'],
+                ['linear', 'Linear'],
+                ['log', 'Logarithmic'],
+            ],
+            s.phaseScale,
+            (v) => {
+                store.mutate((st) => (st.phaseScale = v as ScaleChoice));
+                renderGeneration(root, store);
+            },
+        );
     root.append(
         h('h2', {}, 'Generation'),
         h('div', { class: 'rv-cards' }, ...rows.map((r) => contextCard(r, colourOf(s.slots, r.id, dark)))),
@@ -114,11 +128,23 @@ export function renderGeneration(root: HTMLElement, store: Store): void {
             cellClass: (r, c) => (c > 0 && differs.has(r) ? 'rv-differs' : null),
         }),
         rows.length >= 2
-            ? figureBlock({ id: 'phases', title: 'Time per phase', figure: phaseBars(rows, s.slots), names: rows.map((r) => r.name) })
+            ? figureBlock({
+                  id: 'phases',
+                  title: 'Time per phase',
+                  figure: phaseBars(rows, s.slots, s.phaseScale),
+                  names: rows.map((r) => r.name),
+                  controls: [scale()],
+              })
             : '',
         ...rows.flatMap((r) => [
             phaseBlock(r),
-            figureBlock({ id: 'phase-icicle', title: `Phase breakdown: ${r.name}`, figure: phaseIcicle(r.call!), names: [r.name] }),
+            figureBlock({
+                id: 'phase-icicle',
+                title: `Phase breakdown: ${r.name}`,
+                figure: phaseIcicle(r.call!, s.phaseScale),
+                names: [r.name],
+                controls: [scale()],
+            }),
         ]),
     );
 }
