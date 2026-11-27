@@ -69,7 +69,6 @@ export function svgText(x: number, y: number, text: string, o: FigureOptions, an
     return t;
 }
 
-export const GREYS: readonly string[] = ['#e1e0d9', '#c3c2b7', '#898781', '#52514e', '#0b0b0b'];
 
 export function mixRamp(t: number, stops: readonly string[]): string {
     const i = Math.max(0, Math.min(1, t)) * (stops.length - 1);
@@ -86,3 +85,24 @@ export function rampColour(t: number): string {
 }
 
 export const utcDay = (date: string): Date => new Date(`${date}T00:00:00Z`);
+
+export function luminance(hex: string): number {
+    const [r, g, b] = [1, 3, 5].map((k) => {
+        const c = parseInt(hex.slice(k, k + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrast(a: string, b: string): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+export function idlePointColour(dark: boolean): string {
+    return dark ? '#52514e' : '#c3c2b7';
+}
+
+export function fillStops(dark: boolean): readonly string[] {
+    return dark ? ['#898781', '#c3c2b7', '#f0efec'] : ['#898781', '#52514e', '#0b0b0b'];
+}

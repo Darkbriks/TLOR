@@ -2,7 +2,20 @@ import * as Plot from '@observablehq/plot';
 import type { MapPoint, Road } from '../mapdata.ts';
 import { routeSegments, type Segment } from '../mapview.ts';
 import type { RouteStat, ScheduleEntry } from '../model.ts';
-import { composeSvg, GREY, GREYS, isDarkTheme, mixRamp, PALETTE, PALETTE_DARK, plotStyle, svgText, type Figure, type FigureOptions } from './common.ts';
+import {
+    composeSvg,
+    fillStops,
+    GREY,
+    idlePointColour,
+    isDarkTheme,
+    mixRamp,
+    PALETTE,
+    PALETTE_DARK,
+    plotStyle,
+    svgText,
+    type Figure,
+    type FigureOptions,
+} from './common.ts';
 import { appendLegend, appendRamp, legendHeight, rampHeight } from './legend.ts';
 
 export interface MapPanel {
@@ -25,7 +38,8 @@ function routeColour(route: number, o: FigureOptions): string {
     return (!o.print && isDarkTheme() ? PALETTE_DARK : PALETTE)[route];
 }
 
-const fillColour = (rate: number) => mixRamp(rate, GREYS);
+const darkScreen = (o: FigureOptions) => !o.print && isDarkTheme();
+const fillColour = (rate: number, o: FigureOptions) => mixRamp(rate, fillStops(darkScreen(o)));
 
 function roadFeatures(roads: Road[], major: boolean) {
     return roads
@@ -49,7 +63,7 @@ function panelSvg(input: MapInput, panel: MapPanel, o: FigureOptions, width: num
     const marks: Plot.Markish[] = [
         Plot.geo(roadFeatures(input.roads, false), { stroke: o.print ? '#d8d7d0' : 'var(--sl-color-gray-5, #d8d7d0)', strokeWidth: 0.4 }),
         Plot.geo(roadFeatures(input.roads, true), { stroke: o.print ? '#b5b4ab' : 'var(--sl-color-gray-4, #b5b4ab)', strokeWidth: 1 }),
-        Plot.dot(idle, { x: 'lon', y: 'lat', r: 1.5, fill: '#a9a8a0' }),
+        Plot.dot(idle, { x: 'lon', y: 'lat', r: 1.5, fill: idlePointColour(darkScreen(o)) }),
         Plot.arrow(segments, {
             x1: (s: Segment) => s.from.lon,
             y1: (s: Segment) => s.from.lat,
@@ -61,7 +75,7 @@ function panelSvg(input: MapInput, panel: MapPanel, o: FigureOptions, width: num
             insetEnd: 4.5,
             insetStart: 2,
         }),
-        Plot.dot(collected, { x: 'lon', y: 'lat', r: 3.5, fill: (p: { fill: number }) => fillColour(p.fill), stroke: surface, strokeWidth: 0.75 }),
+        Plot.dot(collected, { x: 'lon', y: 'lat', r: 3.5, fill: (p: { fill: number }) => fillColour(p.fill, o), stroke: surface, strokeWidth: 0.75 }),
         Plot.dot(depot, { x: 'lon', y: 'lat', r: 5, symbol: 'square', fill: ink, stroke: surface }),
     ];
     if (!o.print) {
@@ -113,7 +127,7 @@ export function mapFigure(input: MapInput): Figure {
         root.setAttribute('font-size', String(o.fontSize));
         root.setAttribute('fill', o.print ? 'black' : 'currentColor');
         appendLegend(root, entries, o, legendWidth);
-        appendRamp(root, { domain: [0, 100], colour: (t) => fillColour(t), label: 'Fill at collection (%)' }, o);
+        appendRamp(root, { domain: [0, 100], colour: (t) => fillColour(t, o), label: 'Fill at collection (%)' }, o);
         return root;
     };
 }
