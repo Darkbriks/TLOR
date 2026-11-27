@@ -26,11 +26,16 @@ async function walk(entry: FileSystemEntry, out: InputFile[]): Promise<void> {
 }
 
 export async function readDrop(event: DragEvent): Promise<InputFile[]> {
-    const entries = [...(event.dataTransfer?.items ?? [])]
-        .map((item) => item.webkitGetAsEntry())
-        .filter((entry): entry is FileSystemEntry => entry !== null);
+    const dropped = [...(event.dataTransfer?.items ?? [])]
+        .filter((item) => item.kind === 'file')
+        .map((item) => ({ entry: item.webkitGetAsEntry(), file: item.getAsFile() }));
     const files: InputFile[] = [];
-    await Promise.all(entries.map((entry) => walk(entry, files)));
+    await Promise.all(
+        dropped.map(async ({ entry, file }) => {
+            if (entry) return walk(entry, files);
+            if (file && isCandidate(file.name)) files.push({ path: file.name, text: await file.text() });
+        }),
+    );
     return files;
 }
 

@@ -20,7 +20,7 @@ export function mountLoad(root: HTMLElement, store: Store): void {
     const zone = h(
         'div',
         { class: 'rv-drop' },
-        h('p', {}, 'Drop report.json files or run directories here, for example the whole ', h('code', {}, 'local/runs/'), ' directory.'),
+        h('p', {}, 'Drop report.json files or run directories anywhere on this page, for example the whole ', h('code', {}, 'local/runs/'), ' directory.'),
         h(
             'div',
             { class: 'rv-actions' },
@@ -29,15 +29,17 @@ export function mountLoad(root: HTMLElement, store: Store): void {
             on(h('button', { type: 'button', class: 'rv-button' }, 'Clear'), 'click', () => clearFiles(store)),
         ),
     );
-    on(zone, 'dragover', (event) => {
+    window.addEventListener('dragover', (event) => {
         event.preventDefault();
         zone.classList.add('rv-drop--over');
     });
-    on(zone, 'dragleave', () => zone.classList.remove('rv-drop--over'));
-    on(zone, 'drop', (event) => {
+    window.addEventListener('dragleave', (event) => {
+        if (event.relatedTarget === null) zone.classList.remove('rv-drop--over');
+    });
+    window.addEventListener('drop', (event) => {
         event.preventDefault();
         zone.classList.remove('rv-drop--over');
-        void load(readDrop(event as DragEvent));
+        void load(readDrop(event));
     });
     root.append(zone, status, notices);
     const update = () => {
