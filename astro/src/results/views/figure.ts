@@ -3,6 +3,7 @@ import type { Figure } from '../figures/common.ts';
 import { h, on } from './dom.ts';
 
 let widthCm = 16;
+let knownWidth = 0;
 
 export interface FigureBlockOptions {
     id: string;
@@ -41,13 +42,18 @@ function exportControl(o: FigureBlockOptions): HTMLElement {
 export function figureBlock(o: FigureBlockOptions): HTMLElement {
     const host = h('div', { class: 'rv-figure' });
     let lastWidth = 0;
-    const draw = () => {
-        const width = Math.floor(host.clientWidth);
+    const draw = (width: number) => {
         if (width === 0 || width === lastWidth) return;
         lastWidth = width;
         host.replaceChildren(o.figure({ width, fontSize: 12, print: false }));
     };
-    new ResizeObserver(() => requestAnimationFrame(draw)).observe(host);
+    draw(knownWidth);
+    new ResizeObserver(([entry]) => {
+        const width = Math.floor(entry.contentRect.width);
+        if (width === 0) return;
+        knownWidth = width;
+        requestAnimationFrame(() => draw(width));
+    }).observe(host);
     return h(
         'div',
         { class: 'rv-block rv-figure-block', 'data-figure': o.id },

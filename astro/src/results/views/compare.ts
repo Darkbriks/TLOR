@@ -5,7 +5,7 @@ import { formatValue, indicatorHeader, indicatorInfo } from '../labels.ts';
 import { tick, untick } from '../selection.ts';
 import type { Store } from '../state.ts';
 import type { Table } from '../table.ts';
-import { h, on, selector } from './dom.ts';
+import { h, on, selector, swappable } from './dom.ts';
 import { figureBlock } from './figure.ts';
 import { tableBlock } from './table.ts';
 
@@ -83,12 +83,12 @@ export function renderCompare(root: HTMLElement, store: Store): void {
             leading: { header: '', cell: tickCell },
             cellClass: (r, c) => (best.has(`${r}:${c}`) ? 'rv-best' : null),
         }),
-        scatterBlock(store),
+        swappable((refresh) => scatterBlock(store, refresh)),
     ];
     root.append(...parts.filter((p): p is Node => p !== null));
 }
 
-function scatterBlock(store: Store): HTMLElement {
+function scatterBlock(store: Store, refresh: () => void): HTMLElement {
     const s = store.get();
     const rows = s.loaded.rows;
     const indicators = indicatorNames(rows).map((n): [string, string] => [n, indicatorHeader(n)]);
@@ -100,9 +100,18 @@ function scatterBlock(store: Store): HTMLElement {
         figure: scatterFigure(rows, s.slots, s.scatter.x, s.scatter.y, colourBy),
         names: [],
         controls: [
-            selector('x', indicators, s.scatter.x, (v) => store.update((st) => (st.scatter.x = v))),
-            selector('y', indicators, s.scatter.y, (v) => store.update((st) => (st.scatter.y = v))),
-            selector('Colour by', colourOptions, colourBy ?? '', (v) => store.update((st) => (st.scatter.colourBy = v === '' ? null : v))),
+            selector('x', indicators, s.scatter.x, (v) => {
+                store.mutate((st) => (st.scatter.x = v));
+                refresh();
+            }),
+            selector('y', indicators, s.scatter.y, (v) => {
+                store.mutate((st) => (st.scatter.y = v));
+                refresh();
+            }),
+            selector('Colour by', colourOptions, colourBy ?? '', (v) => {
+                store.mutate((st) => (st.scatter.colourBy = v === '' ? null : v));
+                refresh();
+            }),
         ],
     });
 }

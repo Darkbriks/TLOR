@@ -18,6 +18,17 @@ export function on<E extends HTMLElement>(element: E, type: string, listener: (e
     return element;
 }
 
+export function swappable(make: (refresh: () => void) => HTMLElement): HTMLElement {
+    let current: HTMLElement;
+    const refresh = () => {
+        const next = make(refresh);
+        current.replaceWith(next);
+        current = next;
+    };
+    current = make(refresh);
+    return current;
+}
+
 export function selector(
     label: string,
     options: [string, string][],

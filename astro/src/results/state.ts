@@ -19,6 +19,7 @@ export interface ViewerState {
 export interface Store {
     get(): ViewerState;
     update(change: (s: ViewerState) => void): void;
+    mutate(change: (s: ViewerState) => void): void;
     subscribe(listener: () => void): void;
 }
 
@@ -42,6 +43,9 @@ export function createStore(): Store {
         update(change) {
             change(state);
             for (const listener of listeners) listener();
+        },
+        mutate(change) {
+            change(state);
         },
         subscribe(listener) {
             listeners.push(listener);

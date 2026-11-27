@@ -38,10 +38,10 @@ function shownRows(rows: Row[], shown: [string | null, string | null]): Row[] {
     return picked[0].id === picked[1].id ? [picked[0]] : picked;
 }
 
-export function mapBlock(store: Store): HTMLElement | null {
+export function mapBlock(store: Store, refresh: () => void): HTMLElement {
     const s = store.get();
     const rows = tickedRows(s).filter((r) => (r.solution?.routes.size ?? 0) > 0);
-    if (rows.length === 0) return null;
+    if (rows.length === 0) return h('div');
     if (failure) return h('p', { class: 'rv-error' }, failure);
     if (!data) {
         load(store);
@@ -51,7 +51,10 @@ export function mapBlock(store: Store): HTMLElement | null {
     const dates = mapDates(shown);
     const date = s.map.date !== null && dates.includes(s.map.date) ? s.map.date : dates[0];
     const index = dates.indexOf(date);
-    const go = (i: number) => store.update((st) => (st.map.date = dates[Math.max(0, Math.min(dates.length - 1, i))]));
+    const go = (i: number) => {
+        store.mutate((st) => (st.map.date = dates[Math.max(0, Math.min(dates.length - 1, i))]));
+        refresh();
+    };
     const slider = h('input', { type: 'range', min: '0', max: String(dates.length - 1), value: String(index), 'aria-label': 'Day' });
     const label = h('span', { class: 'rv-date' }, date);
     on(slider, 'input', () => (label.textContent = dates[Number(slider.value)]));
@@ -65,8 +68,14 @@ export function mapBlock(store: Store): HTMLElement | null {
     if (rows.length > 2) {
         const options = rows.map((r): [string, string] => [r.id, r.name]);
         controls.push(
-            selector('Left', options, shown[0].id, (v) => store.update((st) => (st.map.shown = [v, st.map.shown[1] ?? shown[1]?.id ?? null]))),
-            selector('Right', options, (shown[1] ?? shown[0]).id, (v) => store.update((st) => (st.map.shown = [st.map.shown[0] ?? shown[0].id, v]))),
+            selector('Left', options, shown[0].id, (v) => {
+                store.mutate((st) => (st.map.shown = [v, st.map.shown[1] ?? shown[1]?.id ?? null]));
+                refresh();
+            }),
+            selector('Right', options, (shown[1] ?? shown[0]).id, (v) => {
+                store.mutate((st) => (st.map.shown = [st.map.shown[0] ?? shown[0].id, v]));
+                refresh();
+            }),
         );
     }
     const byId = new Map(data.points.map((p) => [p.id, p]));

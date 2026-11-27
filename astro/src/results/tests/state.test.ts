@@ -18,3 +18,12 @@ test('dropping the same directory again replaces its files', () => {
     addFiles(store, [{ path: 'runs/a/report.json', text: reportText({}) }]);
     assert.equal(store.get().loaded.rows.length, 1);
 });
+
+test('a silent change does not re-render the page', () => {
+    const store = createStore();
+    let renders = 0;
+    store.subscribe(() => (renders += 1));
+    store.mutate((s) => (s.daily = 'work_s'));
+    assert.equal(store.get().daily, 'work_s');
+    assert.equal(renders, 0);
+});
