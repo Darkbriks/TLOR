@@ -1,8 +1,9 @@
-import { indicatorsTable } from '../compare.ts';
+import { indicatorNames, indicatorsTable } from '../compare.ts';
 import { DAILY_QUANTITIES, type DailyKey } from '../daily.ts';
 import { dailyFigure, fillFigure, trucksFigure } from '../figures/daily.ts';
 import { indicatorsFigure } from '../figures/indicators.ts';
-import { INDICATOR_NAMES, indicatorHeader, indicatorInfo } from '../labels.ts';
+import { indicatorHeader, indicatorInfo } from '../labels.ts';
+import type { Row } from '../model.ts';
 import { tickedRows, type Store } from '../state.ts';
 import type { Table } from '../table.ts';
 import { h, on, selector } from './dom.ts';
@@ -24,19 +25,26 @@ function bestInRows(table: Table): Set<string> {
     return best;
 }
 
-function indicatorPicker(store: Store): HTMLElement {
-    const shown = new Set(store.get().indicators);
-    const boxes = INDICATOR_NAMES.map((name) => {
+function indicatorPicker(store: Store, names: string[]): HTMLElement {
+    const hidden = new Set(store.get().hiddenIndicators);
+    const boxes = names.map((name) => {
         const box = h('input', { type: 'checkbox' });
-        box.checked = shown.has(name);
+        box.checked = !hidden.has(name);
         on(box, 'change', () =>
             store.update((s) => {
-                s.indicators = INDICATOR_NAMES.filter((n) => (n === name ? box.checked : s.indicators.includes(n)));
+                s.hiddenIndicators = box.checked ? s.hiddenIndicators.filter((n) => n !== name) : [...s.hiddenIndicators, name];
             }),
         );
         return h('label', { class: 'rv-check' }, box, ` ${indicatorHeader(name)}`);
     });
-    return h('details', { class: 'rv-picker' }, h('summary', {}, `Indicators shown (${shown.size} of ${INDICATOR_NAMES.length})`), ...boxes);
+    const shown = names.filter((n) => !hidden.has(n)).length;
+    return h('details', { class: 'rv-picker' }, h('summary', {}, `Indicators shown (${shown} of ${names.length})`), ...boxes);
+}
+
+function shownIndicators(store: Store, rows: Row[]): { all: string[]; shown: string[] } {
+    const all = indicatorNames(rows);
+    const hidden = new Set(store.get().hiddenIndicators);
+    return { all, shown: all.filter((n) => !hidden.has(n)) };
 }
 
 export function renderSolution(root: HTMLElement, store: Store): void {
@@ -48,15 +56,16 @@ export function renderSolution(root: HTMLElement, store: Store): void {
     const parts: Node[] = [h('h2', {}, 'Solution')];
     if (withCall.length > 0) {
         const table = indicatorsTable(withCall);
+        const indicators = shownIndicators(store, withCall);
         const best = bestInRows(table);
         parts.push(
             tableBlock({ id: 'indicators', title: 'Indicators', table, cellClass: (r, c) => (best.has(`${r}:${c}`) ? 'rv-best' : null) }),
             figureBlock({
                 id: 'indicators',
                 title: 'Indicators side by side',
-                figure: indicatorsFigure(withCall, s.slots, s.indicators),
+                figure: indicatorsFigure(withCall, s.slots, indicators.shown),
                 names: withCall.map((r) => r.name),
-                controls: [indicatorPicker(store)],
+                controls: [indicatorPicker(store, indicators.all)],
             }),
         );
     }

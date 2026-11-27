@@ -1,7 +1,7 @@
-import { comparisonKeys, comparisonTable, numericVaryingParams, sortRows, varyingContext, varyingParams } from '../compare.ts';
+import { comparisonKeys, comparisonTable, indicatorNames, numericVaryingParams, sortRows, varyingContext, varyingParams } from '../compare.ts';
 import { scatterFigure } from '../figures/scatter.ts';
 import { colourOf, isDarkTheme } from '../figures/common.ts';
-import { INDICATOR_NAMES, formatValue, indicatorHeader, indicatorInfo } from '../labels.ts';
+import { formatValue, indicatorHeader, indicatorInfo } from '../labels.ts';
 import { tick, untick } from '../selection.ts';
 import type { Store } from '../state.ts';
 import type { Table } from '../table.ts';
@@ -91,7 +91,7 @@ export function renderCompare(root: HTMLElement, store: Store): void {
 function scatterBlock(store: Store): HTMLElement {
     const s = store.get();
     const rows = s.loaded.rows;
-    const indicators = INDICATOR_NAMES.map((n): [string, string] => [n, indicatorHeader(n)]);
+    const indicators = indicatorNames(rows).map((n): [string, string] => [n, indicatorHeader(n)]);
     const colourOptions: [string, string][] = [['', 'None'], ...numericVaryingParams(rows).map((k): [string, string] => [k, k])];
     const colourBy = s.scatter.colourBy !== null && colourOptions.some(([k]) => k === s.scatter.colourBy) ? s.scatter.colourBy : null;
     return figureBlock({

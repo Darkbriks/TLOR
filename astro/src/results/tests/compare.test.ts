@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     comparisonTable,
+    indicatorNames,
     indicatorsTable,
     numericVaryingParams,
     scatterData,
@@ -58,4 +59,14 @@ test('the indicators table has one line per indicator and one column per row', (
     assert.equal(t.columns[0].csvHeader, 'indicator');
     assert.equal(t.rows[0][1].text, '1.0');
     assert.equal(t.rows[0][2].text, '');
+});
+
+test('indicators the viewer does not know are kept under their raw name', () => {
+    const rows = [rowWith({}, {}, { distance_m: 1, future_indicator: 42 }), rowWith({}, {}, { distance_m: 2 })];
+    assert.deepEqual(indicatorNames(rows).slice(14), ['future_indicator']);
+    const table = comparisonTable(rows);
+    assert.equal(table.columns.at(-1)?.header, 'future_indicator');
+    assert.equal(table.rows[0].at(-1)?.text, '42');
+    assert.equal(table.rows[1].at(-1)?.text, '');
+    assert.equal(indicatorsTable(rows).rows.length, 15);
 });

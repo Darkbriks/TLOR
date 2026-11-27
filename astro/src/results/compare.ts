@@ -32,6 +32,12 @@ export function varyingContext(rows: Row[]): Varying {
     return varyingOf(users, new Set(['command_line']));
 }
 
+export function indicatorNames(rows: Row[]): string[] {
+    const known = new Set(INDICATOR_NAMES);
+    const others = new Set(rows.flatMap((r) => Object.keys(r.call?.indicators ?? {})).filter((n) => !known.has(n)));
+    return [...INDICATOR_NAMES, ...[...others].sort(byText)];
+}
+
 export function sortValue(row: Row, key: string): Value {
     if (key === 'name') return row.name;
     if (key === 'method') return row.call?.method ?? null;
@@ -59,7 +65,7 @@ export function comparisonKeys(rows: Row[]): string[] {
         ...varyingParams(rows).varying.map((k) => `param:${k}`),
         ...varyingContext(rows).varying.map((k) => `context:${k}`),
         'wall_ns',
-        ...INDICATOR_NAMES,
+        ...indicatorNames(rows),
     ];
 }
 
@@ -72,6 +78,7 @@ function alignOf(values: Value[]): 'l' | 'r' {
 export function comparisonTable(rows: Row[]): Table {
     const params = varyingParams(rows).varying;
     const context = varyingContext(rows).varying;
+    const indicators = indicatorNames(rows);
     const paramOf = (r: Row, k: string) => r.call?.params[k] ?? null;
     const contextOf = (r: Row, k: string) => (r.call ? (r.report?.context.user[k] ?? null) : null);
     const columns: Column[] = [
@@ -80,7 +87,7 @@ export function comparisonTable(rows: Row[]): Table {
         ...params.map((k): Column => ({ header: k, csvHeader: k, align: alignOf(rows.map((r) => paramOf(r, k))) })),
         ...context.map((k): Column => ({ header: k, csvHeader: `user.${k}`, align: alignOf(rows.map((r) => contextOf(r, k))) })),
         { header: 'Time (ms)', csvHeader: 'wall_ns', align: 'r' },
-        ...INDICATOR_NAMES.map((n): Column => ({ header: indicatorHeader(n), csvHeader: n, align: 'r' })),
+        ...indicators.map((n): Column => ({ header: indicatorHeader(n), csvHeader: n, align: 'r' })),
     ];
     const body = rows.map((r): Cell[] => {
         const call = r.call;
@@ -91,7 +98,7 @@ export function comparisonTable(rows: Row[]): Table {
             ...params.map((k) => valueCell(paramOf(r, k))),
             ...context.map((k) => valueCell(contextOf(r, k))),
             call ? { text: (call.wall_ns / 1e6).toFixed(2), raw: call.wall_ns } : { text: '', raw: null },
-            ...INDICATOR_NAMES.map((n): Cell => {
+            ...indicators.map((n): Cell => {
                 const v = call?.indicators?.[n] ?? null;
                 return { text: formatIndicator(n, v), raw: v };
             }),
@@ -133,7 +140,7 @@ export function indicatorsTable(rows: Row[]): Table {
             { header: 'Indicator', csvHeader: 'indicator', align: 'l' },
             ...rows.map((r): Column => ({ header: r.name, csvHeader: r.name, align: 'r' })),
         ],
-        rows: INDICATOR_NAMES.map((name) => [
+        rows: indicatorNames(rows).map((name) => [
             { text: indicatorHeader(name), raw: name },
             ...rows.map((r): Cell => {
                 const v = r.call?.indicators?.[name] ?? null;

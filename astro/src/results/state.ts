@@ -1,4 +1,3 @@
-import { INDICATOR_NAMES } from './labels.ts';
 import { buildRows } from './load.ts';
 import type { InputFile, Loaded, Row } from './model.ts';
 import { prune } from './selection.ts';
@@ -10,7 +9,7 @@ export interface ViewerState {
     tickError: string | null;
     sort: { key: string; ascending: boolean } | null;
     scatter: { x: string; y: string; colourBy: string | null };
-    indicators: string[];
+    hiddenIndicators: string[];
     daily: string;
     heatmapRow: string | null;
     map: { date: string | null; shown: [string | null, string | null] };
@@ -30,7 +29,7 @@ export function createStore(): Store {
         tickError: null,
         sort: null,
         scatter: { x: 'distance_m', y: 'overflow_kg_days', colourBy: null },
-        indicators: [...INDICATOR_NAMES],
+        hiddenIndicators: [],
         daily: 'distance_m',
         heatmapRow: null,
         map: { date: null, shown: [null, null] },
