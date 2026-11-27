@@ -1,5 +1,5 @@
 import * as Plot from '@observablehq/plot';
-import { DAILY_QUANTITIES, dailySeries, fillValues, lowFillThreshold, truckWork, type DailyKey } from '../daily.ts';
+import { DAILY_QUANTITIES, dailySeries, fillValues, lowFillThreshold, truckLabels, truckWork, type DailyKey } from '../daily.ts';
 import type { Row } from '../model.ts';
 import { plotStyle, rampColour, seriesColour, utcDay, type Figure } from './common.ts';
 import { appendLegend, appendRamp, legendHeight, rampHeight } from './legend.ts';
@@ -99,7 +99,7 @@ export function trucksFigure(row: Row): Figure {
     return (o) => {
         const dates = dailySeries(row.solution!).map((d) => d.date);
         const cells = truckWork(row.solution!).map((c) => ({ date: c.date, truck: `Truck ${c.truck}`, hours: c.work_s / 3600 }));
-        const trucks = [...new Set(cells.map((c) => c.truck))].sort();
+        const trucks = truckLabels(row);
         const max = Math.max(1, ...cells.map((c) => c.hours));
         const top = rampHeight(o) + o.fontSize;
         const step = Math.max(1, Math.ceil(dates.length / Math.max(1, o.width / (o.fontSize * 7))));

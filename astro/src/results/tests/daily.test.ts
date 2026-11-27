@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dailySeries, fillValues, lowFillThreshold, truckWork } from '../daily.ts';
+import { dailySeries, fillValues, lowFillThreshold, truckLabels, truckWork } from '../daily.ts';
 import { buildRows } from '../load.ts';
 import { fixtureFiles } from './helpers.ts';
 
@@ -48,4 +48,13 @@ test('fill values and the low-fill threshold', () => {
     assert.deepEqual(fillValues(sol), [0.25079399999999996, 0.273016]);
     assert.equal(lowFillThreshold(null), 0.5);
     assert.equal(lowFillThreshold({ ...call, params: { 'evaluation.low_fill_threshold': 0.3 } }), 0.3);
+});
+
+test('the heat map lists every truck of the fleet in numeric order', () => {
+    assert.deepEqual(truckLabels(row), ['Truck 0', 'Truck 1', 'Truck 2', 'Truck 3', 'Truck 4', 'Truck 5']);
+    const big = { ...row, call: { ...call, instance: { ...call.instance, trucks: 12 } } };
+    assert.deepEqual(truckLabels(big).slice(9), ['Truck 9', 'Truck 10', 'Truck 11']);
+    const stat = { date: 'd', route: 0, distance: 1, duration: 1, load_kg: 1, points: 1 };
+    const unknown = { ...row, call: null, solution: { ...sol, routeStats: [{ ...stat, truck: 10 }, { ...stat, truck: 2 }] } };
+    assert.deepEqual(truckLabels(unknown), ['Truck 2', 'Truck 10']);
 });

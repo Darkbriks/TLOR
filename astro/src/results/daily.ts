@@ -1,4 +1,4 @@
-import type { Call, RouteStat, ScheduleEntry, Solution } from './model.ts';
+import type { Call, Row, RouteStat, ScheduleEntry, Solution } from './model.ts';
 
 export interface DailyPoint {
     date: string;
@@ -76,4 +76,12 @@ export function fillValues(solution: Solution): number[] {
 export function lowFillThreshold(call: Call | null): number {
     const value = call?.params['evaluation.low_fill_threshold'];
     return typeof value === 'number' ? value : 0.5;
+}
+
+export function truckLabels(row: Row): string[] {
+    const declared = row.call?.instance.trucks ?? row.call?.params['fleet.trucks'];
+    const count = typeof declared === 'number' && declared > 0 ? declared : 0;
+    const trucks = new Set(Array.from({ length: count }, (_, i) => i));
+    for (const s of row.solution?.routeStats ?? []) trucks.add(s.truck);
+    return [...trucks].sort((a, b) => a - b).map((t) => `Truck ${t}`);
 }
