@@ -17,7 +17,12 @@ function exportControl(o: FigureBlockOptions): HTMLElement {
     const width = h('input', { type: 'number', min: '4', max: '40', step: '0.5', value: String(widthCm), 'aria-label': 'Width in centimetres' });
     on(width, 'change', () => {
         const value = Number(width.value);
-        if (Number.isFinite(value) && value >= 4 && value <= 40) widthCm = value;
+        if (width.value !== '' && Number.isFinite(value) && value >= 4 && value <= 40) {
+            widthCm = value;
+            for (const input of document.querySelectorAll<HTMLInputElement>('.rv-width input')) input.value = String(value);
+        } else {
+            width.value = String(widthCm);
+        }
     });
     const button = h('button', { type: 'button', class: 'rv-button rv-button--small' }, 'Export');
     on(button, 'click', () => {
