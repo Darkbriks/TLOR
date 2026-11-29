@@ -8,7 +8,11 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
             "Remove the CMakeCache.txt and CMakeFiles/ this attempt just created before retrying.")
 endif()
 
-project(TLOR VERSION 0.1.0 LANGUAGES C CXX)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/.release-please-manifest.json" RELEASE_PLEASE_MANIFEST)
+string(JSON PROJECT_VERSION GET ${RELEASE_PLEASE_MANIFEST} ".")
+message(STATUS "Project version: ${PROJECT_VERSION}")
+
+project(TLOR VERSION ${PROJECT_VERSION} LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
