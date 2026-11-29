@@ -113,7 +113,7 @@ TEST_CASE("report: context") {
     tlor::Report r;
     r.set_context("experiment", "x");
     auto c = parse(r)["context"];
-    CHECK(c["library_version"] == tlor::library_version());
+    CHECK(c["library_version"].get<std::string>() == std::string(tlor::library_version()));
     CHECK(c["git_commit"] == std::string(tlor::git_commit()));
     CHECK_FALSE(c["build_type"].get<std::string>().empty());
     CHECK_FALSE(c["compiler"].get<std::string>().empty());
