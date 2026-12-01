@@ -20,16 +20,14 @@
         ".gitignore",
         "Doxyfile",
         "README.md"
-      ],
-      "release-as": "0.1.0"
+      ]
     },
     "python": {
       "package-name": "tlor-python-bindings",
       "include-component-in-tag": true,
       "release-type": "simple",
       "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": true,
-      "release-as": "0.1.0"
+      "bump-patch-for-minor-pre-major": true
     },
     "astro": {
       "package-name": "astro-documentation",
