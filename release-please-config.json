@@ -3,7 +3,7 @@
   "separate-pull-requests": true,
   "packages": {
     ".": {
-      "package-name": "TLOR Library",
+      "package-name": "tlor-library",
       "include-component-in-tag": true,
       "release-type": "simple",
       "bump-minor-pre-major": true,
@@ -24,7 +24,7 @@
       "release-as": "0.1.0"
     },
     "python": {
-      "package-name": "TLOR Python Bindings",
+      "package-name": "tlor-python-bindings",
       "include-component-in-tag": true,
       "release-type": "simple",
       "bump-minor-pre-major": true,
@@ -32,7 +32,7 @@
       "release-as": "0.1.0"
     },
     "astro": {
-      "package-name": "Astro documentation",
+      "package-name": "astro-documentation",
       "include-component-in-tag": true,
       "release-type": "simple",
       "bump-minor-pre-major": true,
