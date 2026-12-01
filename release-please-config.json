@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "separate-pull-requests": true,
+  "packages": {
+    ".": {
+      "package-name": "tlor-library",
+      "include-component-in-tag": true,
+      "release-type": "simple",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "exclude-paths": [
+        ".github",
+        "astro",
+        "data",
+        "docs",
+        "Maps",
+        "python",
+        "Reports",
+        "scripts",
+        ".gitignore",
+        "Doxyfile",
+        "README.md"
+      ],
+      "release-as": "0.1.0"
+    },
+    "python": {
+      "package-name": "tlor-python-bindings",
+      "include-component-in-tag": true,
+      "release-type": "simple",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "release-as": "0.1.0"
+    },
+    "astro": {
+      "package-name": "astro-documentation",
+      "include-component-in-tag": true,
+      "release-type": "simple",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    }
+  }
+}
