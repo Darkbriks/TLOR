@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* solver library ([#5](https://github.com/Darkbriks/TLOR/issues/5))
+
+### Features
+
+* Add basic placeholder code for cpp ([2829c1e](https://github.com/Darkbriks/TLOR/commit/2829c1e06d9848a4d06e169ae56cf570a9ee2085))
+* add greedy algorithm implementation and related files ([ad79db6](https://github.com/Darkbriks/TLOR/commit/ad79db66ff94e02099e249a29dc978c421d77262))
+* astro configuration ([#1](https://github.com/Darkbriks/TLOR/issues/1)) ([ef21901](https://github.com/Darkbriks/TLOR/commit/ef2190152bdba95e0e848eceb7319e9a357c215b))
+* **data:** add mariia work ([#2](https://github.com/Darkbriks/TLOR/issues/2)) ([130985e](https://github.com/Darkbriks/TLOR/commit/130985e5f1740a84267227c72d667bc928d58f54))
+* solver library ([#5](https://github.com/Darkbriks/TLOR/issues/5)) ([029a36e](https://github.com/Darkbriks/TLOR/commit/029a36e61805bc39c504c3f279f21de3ccf1dfdf))
