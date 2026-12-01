@@ -1,0 +1,259 @@
+:root:root {
+    --sl-content-width: 90rem;
+}
+
+.rv-drop {
+    border: 2px dashed var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.rv-drop--over {
+    border-color: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+}
+
+.rv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 0;
+}
+
+.rv-block-header .rv-actions {
+    justify-content: flex-end;
+}
+
+.rv-button {
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    padding: 0.35rem 0.8rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+.rv-button:hover {
+    border-color: var(--sl-color-accent);
+}
+
+.rv-button--small {
+    font-size: var(--sl-text-xs);
+    padding: 0.2rem 0.6rem;
+}
+
+.rv-status,
+.rv-hint {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+}
+
+.rv-notices li,
+.rv-error {
+    color: var(--sl-color-orange);
+}
+
+.rv-block {
+    margin-top: 1.5rem;
+}
+
+.rv-block-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.rv-block-header h3 {
+    margin: 0;
+}
+
+.rv-scroll {
+    overflow-x: auto;
+    margin-top: 0.5rem;
+}
+
+.rv-scroll .rv-table {
+    display: table;
+    width: max-content;
+    min-width: 100%;
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.rv-table th,
+.rv-table td {
+    white-space: nowrap;
+}
+
+.rv-num {
+    text-align: right;
+}
+
+.rv-sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.rv-best {
+    font-weight: 700;
+}
+
+.rv-differs {
+    background: var(--sl-color-accent-low);
+}
+
+.rv-tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rv-swatch {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 2px;
+}
+
+.rv-constants code {
+    font-size: var(--sl-text-xs);
+}
+
+.rv .rv-actions > *,
+.rv .rv-block-header > *,
+.rv .rv-tick > *,
+.rv .rv-scroll > * {
+    margin-top: 0;
+}
+
+.rv-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1rem;
+}
+
+.rv .rv-cards > * {
+    margin-top: 0;
+}
+
+.rv-card {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-size: var(--sl-text-sm);
+}
+
+.rv-card h4 {
+    margin: 0 0 0.5rem;
+}
+
+.rv-context {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.15rem 0.75rem;
+    margin: 0;
+}
+
+.rv .rv-context > * {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.rv-context dt {
+    color: var(--sl-color-gray-3);
+}
+
+.rv-warning,
+.rv-violation {
+    color: var(--sl-color-orange);
+    font-weight: 600;
+}
+
+.rv-toggle {
+    cursor: pointer;
+    user-select: none;
+}
+
+.rv-figure {
+    margin-top: 0.5rem;
+    width: 100%;
+    min-height: 2rem;
+}
+
+.rv-export select,
+.rv-width input {
+    font: inherit;
+    font-size: var(--sl-text-xs);
+    padding: 0.15rem 0.3rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+}
+
+.rv-width {
+    font-size: var(--sl-text-xs);
+}
+
+.rv-width input {
+    width: 4.5em;
+}
+
+.rv-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+}
+
+.rv .rv-controls > *,
+.rv .rv-export > *,
+.rv .rv-figure > * {
+    margin-top: 0;
+}
+
+.rv-picker summary {
+    cursor: pointer;
+}
+
+.rv-picker[open] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.1rem 1rem;
+}
+
+.rv-picker[open] summary {
+    grid-column: 1 / -1;
+}
+
+.rv .rv-picker > * {
+    margin-top: 0;
+}
+
+.rv-select select {
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    padding: 0.1rem 0.3rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.35rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+}
+
+.rv-date {
+    font-variant-numeric: tabular-nums;
+    min-width: 6.5em;
+}
+
+.rv-controls input[type='range'] {
+    flex: 1 1 12rem;
+    max-width: 30rem;
+}

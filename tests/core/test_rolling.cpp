@@ -137,6 +137,42 @@ TEST_CASE("rolling: call record holds method parameters, weights and seed") {
     CHECK(call["seed"] == 3);
 }
 
+TEST_CASE("rolling: call record holds fleet and evaluation settings") {
+    tlor::Report report;
+    (void)run(options(0, 6, 3, 1), nullptr, &report);
+    auto params = nlohmann::json::parse(report.to_json())["calls"][0]["params"];
+    CHECK(params["fleet.trucks"] == 2);
+    CHECK(params["fleet.capacity_kg"] == 150.0);
+    CHECK(params["fleet.max_work_s"] == 3600.0);
+    CHECK(params["fleet.available_truck_days"] == 12);
+    CHECK(params["evaluation.low_fill_threshold"] == 0.5);
+    CHECK_FALSE(params.contains("fleet.capacity_kg.min"));
+}
+
+TEST_CASE("rolling: recorded settings follow the planned days and given evaluation parameters") {
+    auto o = options(0, 4, 3, 1);
+    o.evaluation.set("low_fill_threshold", 0.3);
+    tlor::Report report;
+    (void)run(o, nullptr, &report);
+    auto params = nlohmann::json::parse(report.to_json())["calls"][0]["params"];
+    CHECK(params["fleet.available_truck_days"] == 10);
+    CHECK(params["evaluation.low_fill_threshold"] == 0.3);
+}
+
+TEST_CASE("rolling: a mixed fleet records its range") {
+    auto inst = tlor::test::small_instance();
+    tlor::Fleet fleet({tlor::Truck{150, 3600}, tlor::Truck{200, 7200}}, 7, {});
+    tlor::Report report;
+    (void)tlor::run_rolling(inst, fleet, tlor::State::initial(6), options(0, 6, 3, 1), nullptr, &report);
+    auto params = nlohmann::json::parse(report.to_json())["calls"][0]["params"];
+    CHECK(params["fleet.capacity_kg.min"] == 150.0);
+    CHECK(params["fleet.capacity_kg.max"] == 200.0);
+    CHECK(params["fleet.max_work_s.min"] == 3600.0);
+    CHECK(params["fleet.max_work_s.max"] == 7200.0);
+    CHECK(params["fleet.available_truck_days"] == 14);
+    CHECK_FALSE(params.contains("fleet.capacity_kg"));
+}
+
 TEST_CASE("rolling: bad method parameters fail before any step") {
     auto o = options(0, 6, 3, 1);
     o.schedule.params.set("threshold", 2.0);

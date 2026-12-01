@@ -17,6 +17,9 @@
 
 namespace tlor {
 
+/** @brief Default of the low_fill_threshold evaluation parameter. */
+inline constexpr double default_low_fill_threshold = 0.5;
+
 /** @brief Indicators of a solution, per day and in total. */
 struct Evaluation {
     /** @brief First day of the evaluated plan. */

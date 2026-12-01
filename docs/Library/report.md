@@ -109,7 +109,9 @@ The report is one JSON file, schema version 1:
       "method": "threshold+nearest_neighbour",
       "params": {"first_day": 0, "last_day": 62, "horizon": 7, "step": 1, "check_each_step": false,
                  "schedule.threshold": 0.85, "schedule.use_point_threshold": true,
-                 "route.criterion": "distance"},
+                 "route.criterion": "distance", "fleet.trucks": 6, "fleet.capacity_kg": 8000.0,
+                 "fleet.max_work_s": 28800.0, "fleet.available_truck_days": 270,
+                 "evaluation.low_fill_threshold": 0.5},
       "seed": null,
       "instance": {"nodes": 329, "active_points": 300, "days": 63, "trucks": 6},
       "status": "ok",
@@ -147,7 +149,7 @@ window planned again; the indicator (1099) counts those finally kept.
 | --- | --- |
 | `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line` and `first_date`. |
 | `phases`, `counters` (top level) | Phases and counters opened outside any call. |
-| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`) and method. For `rolling`, the methods joined with `+`, and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights. |
+| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`) and method. For `rolling`, the methods joined with `+`, and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, and `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present. |
 | `calls[].seed` | The `seed` parameter when the method has one, else `null`. |
 | `calls[].status` | `ok`, or the error name when the call failed. |
 | `calls[].wall_ns` | Duration of the whole call. |

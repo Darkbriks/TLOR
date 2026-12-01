@@ -1,0 +1,24 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import '../../results/viewer.css';
+---
+
+<StarlightPage
+    frontmatter={{
+        title: 'Results viewer',
+        description: 'Compare TLOR runs and export figures and tables for a report.',
+        tableOfContents: false,
+        editUrl: false,
+    }}
+>
+    <p>
+        Load the <code>report.json</code> files and run directories written by <code>TLOR</code> or the Python
+        package, compare the runs, and export figures and tables for a report.
+    </p>
+    <div id="results-viewer" class="rv">
+        <noscript>The results viewer needs JavaScript.</noscript>
+    </div>
+    <script>
+        import '../../results/main.ts';
+    </script>
+</StarlightPage>
