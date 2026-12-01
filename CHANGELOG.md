@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.0...tlor-library-v0.1.1) (2026-12-01)
+
+
+### Features
+
+* results viewer ([#9](https://github.com/Darkbriks/TLOR/issues/9)) ([737ff4e](https://github.com/Darkbriks/TLOR/commit/737ff4e80bfd877f61949be09acffe4a993062de))
+
 ## 0.1.0 (2026-12-01)
 
 
