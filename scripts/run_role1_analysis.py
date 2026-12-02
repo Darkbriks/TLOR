@@ -46,6 +46,14 @@ DISAPPEARED_IDS = {
 
 THRESHOLDS = (0.70, 0.75, 0.80, 0.85, 0.90, 0.95)
 DEMAND_SCENARIOS = (0.80, 1.00, 1.20)
+OVERFLOW_RISK_HORIZON_DAYS = 7
+WAITING_TIME_NORMALIZATION_DAYS = 14
+PRIORITY_WEIGHTS = {
+    "fill_rate": 0.40,
+    "overflow_risk": 0.35,
+    "waiting_time": 0.15,
+    "expected_volume": 0.10,
+}
 
 
 def prepare_directories() -> None:
@@ -181,12 +189,61 @@ def build_daily_demand(
     return demand.sort_values(["point_id", "date"]).reset_index(drop=True)
 
 
+def estimate_initial_inventories(
+    actual_point_day: pd.DataFrame, daily_demand: pd.DataFrame
+) -> pd.DataFrame:
+    """Back-cast inventory at the start from the first observed collection."""
+    records: list[dict[str, float | int | str | pd.Timestamp]] = []
+    horizon_start = pd.Timestamp(daily_demand["date"].min())
+
+    for point_id, group in daily_demand.groupby("point_id"):
+        point_actual = actual_point_day[
+            (actual_point_day["Identifier"] == point_id)
+            & (actual_point_day["Date"] >= horizon_start)
+        ].sort_values("Date")
+        capacity_l = float(group["capacity_l"].iloc[0])
+        capacity_kg = float(group["capacity_kg"].iloc[0])
+
+        if point_actual.empty:
+            initial_l = 0.0
+            reference_date = pd.NaT
+            method = "fallback_zero_no_observed_collection"
+        else:
+            first_collection = point_actual.iloc[0]
+            reference_date = pd.Timestamp(first_collection["Date"])
+            generated_l = float(
+                group.loc[group["date"] <= reference_date, "daily_l"].sum()
+            )
+            initial_l = float(
+                np.clip(
+                    float(first_collection["collected_l"]) - generated_l,
+                    0.0,
+                    capacity_l,
+                )
+            )
+            method = "backcast_from_first_observed_collection"
+
+        initial_kg = initial_l * capacity_kg / capacity_l
+        records.append(
+            {
+                "point_id": int(point_id),
+                "initial_inventory_l": initial_l,
+                "initial_inventory_kg": initial_kg,
+                "initial_fill_rate": initial_l / capacity_l,
+                "initial_inventory_reference_date": reference_date,
+                "initial_inventory_method": method,
+            }
+        )
+
+    return pd.DataFrame(records)
+
+
 def simulate_threshold(
     point_demand: pd.DataFrame, threshold: float, scale: float
 ) -> dict[str, float | int]:
     capacity_l = float(point_demand["capacity_l"].iloc[0])
-    inventory_l = 0.0
-    inventory_kg = 0.0
+    inventory_l = float(point_demand["initial_inventory_l"].iloc[0])
+    inventory_kg = float(point_demand["initial_inventory_kg"].iloc[0])
     fills: list[float] = []
     collections = 0
     overflow_events = 0
@@ -270,19 +327,78 @@ def build_daily_policy_features(
         capacity_l = float(group["capacity_l"].iloc[0])
         capacity_kg = float(group["capacity_kg"].iloc[0])
         threshold = float(thresholds[point_id])
-        inventory_l = 0.0
-        inventory_kg = 0.0
+        initial_inventory_l = float(group["initial_inventory_l"].iloc[0])
+        initial_inventory_kg = float(group["initial_inventory_kg"].iloc[0])
+        inventory_l = initial_inventory_l
+        inventory_kg = initial_inventory_kg
+        first_date = pd.Timestamp(group["date"].min())
+        last_collection_date: pd.Timestamp | None = None
 
         for row in group.sort_values("date").itertuples(index=False):
+            current_date = pd.Timestamp(row.date)
             inventory_l += float(row.daily_l)
             inventory_kg += float(row.daily_kg)
             fill_rate = inventory_l / capacity_l
             daily_l = float(row.daily_l)
+            estimated_days_to_fill_from_empty = (
+                round(capacity_l / daily_l, 4) if daily_l > 0 else 9999.0
+            )
+            recommended_collections_per_week = (
+                round(7.0 * daily_l / (capacity_l * threshold), 4)
+                if daily_l > 0
+                else 0.0
+            )
             remaining_l = max(capacity_l - inventory_l, 0.0)
             days_until_capacity = (
                 int(np.floor(remaining_l / daily_l)) if daily_l > 0 else 9999
             )
             recommended = fill_rate >= threshold
+            days_since_last_collection = (
+                int((current_date - last_collection_date).days)
+                if last_collection_date is not None
+                else int((current_date - first_date).days)
+            )
+            days_until_overflow = (
+                0
+                if inventory_l >= capacity_l
+                else int(np.ceil(remaining_l / daily_l))
+                if daily_l > 0
+                else 9999
+            )
+            overflow_risk = float(
+                np.clip(
+                    (
+                        OVERFLOW_RISK_HORIZON_DAYS
+                        + 1
+                        - days_until_overflow
+                    )
+                    / OVERFLOW_RISK_HORIZON_DAYS,
+                    0.0,
+                    1.0,
+                )
+            )
+            fill_urgency = float(np.clip(fill_rate / threshold, 0.0, 1.0))
+            waiting_urgency = float(
+                np.clip(
+                    days_since_last_collection
+                    / WAITING_TIME_NORMALIZATION_DAYS,
+                    0.0,
+                    1.0,
+                )
+            )
+            expected_volume_urgency = float(
+                np.clip(daily_l / capacity_l, 0.0, 1.0)
+            )
+            collection_priority = float(
+                PRIORITY_WEIGHTS["fill_rate"] * fill_urgency
+                + PRIORITY_WEIGHTS["overflow_risk"] * overflow_risk
+                + PRIORITY_WEIGHTS["waiting_time"] * waiting_urgency
+                + PRIORITY_WEIGHTS["expected_volume"]
+                * expected_volume_urgency
+            )
+            mandatory_collection = bool(
+                fill_rate >= 1.0 or days_until_overflow <= 1
+            )
             records.append(
                 {
                     "point_id": int(point_id),
@@ -292,14 +408,26 @@ def build_daily_policy_features(
                     "capacity_l": capacity_l,
                     "capacity_kg": capacity_kg,
                     "selected_threshold": threshold,
+                    "initial_inventory_l": initial_inventory_l,
+                    "initial_inventory_kg": initial_inventory_kg,
                     "predicted_inventory_l": inventory_l,
                     "predicted_inventory_kg": inventory_kg,
                     "predicted_fill_rate": fill_rate,
+                    "estimated_days_to_fill_from_empty": estimated_days_to_fill_from_empty,
+                    "recommended_collections_per_week": recommended_collections_per_week,
                     "estimated_days_until_capacity": days_until_capacity,
+                    "days_since_last_collection": days_since_last_collection,
+                    "days_until_overflow": days_until_overflow,
+                    "overflow_risk": overflow_risk,
+                    "collection_priority": collection_priority,
+                    "mandatory_collection": mandatory_collection,
                     "recommended_collection": recommended,
+                    "inventory_l_end_of_day": 0.0 if recommended else inventory_l,
+                    "inventory_kg_end_of_day": 0.0 if recommended else inventory_kg,
                 }
             )
             if recommended:
+                last_collection_date = current_date
                 inventory_l = 0.0
                 inventory_kg = 0.0
 
@@ -487,9 +615,66 @@ def main() -> None:
     capacities = infer_site_capacities(actual_point_day)
     active_points = build_active_points(actual, prediction, points, capacities)
     daily_demand = build_daily_demand(prediction, active_points)
+    initial_inventories = estimate_initial_inventories(
+        actual_point_day, daily_demand
+    )
+    daily_demand = daily_demand.merge(
+        initial_inventories,
+        on="point_id",
+        how="left",
+        validate="many_to_one",
+    )
     threshold_results = evaluate_thresholds(daily_demand)
     policies = select_robust_policies(threshold_results)
     daily_policy_features = build_daily_policy_features(daily_demand, policies)
+    final_rows = (
+        daily_policy_features.sort_values(["point_id", "date"])
+        .groupby("point_id", as_index=False)
+        .tail(1)
+    )
+    inventory_boundaries = initial_inventories.merge(
+        final_rows[
+            [
+                "point_id",
+                "date",
+                "capacity_l",
+                "capacity_kg",
+                "inventory_l_end_of_day",
+                "inventory_kg_end_of_day",
+            ]
+        ].rename(
+            columns={
+                "date": "horizon_end_date",
+                "inventory_l_end_of_day": "ending_inventory_l",
+                "inventory_kg_end_of_day": "ending_inventory_kg",
+            }
+        ),
+        on="point_id",
+        how="left",
+        validate="one_to_one",
+    )
+    inventory_boundaries["horizon_start_date"] = daily_demand["date"].min()
+    inventory_boundaries["ending_fill_rate"] = (
+        inventory_boundaries["ending_inventory_l"]
+        / inventory_boundaries["capacity_l"]
+    )
+    inventory_boundaries = inventory_boundaries[
+        [
+            "point_id",
+            "horizon_start_date",
+            "horizon_end_date",
+            "capacity_l",
+            "capacity_kg",
+            "initial_inventory_l",
+            "initial_inventory_kg",
+            "initial_fill_rate",
+            "ending_inventory_l",
+            "ending_inventory_kg",
+            "ending_fill_rate",
+            "initial_inventory_reference_date",
+            "initial_inventory_method",
+        ]
+    ]
     prediction_comparison, prediction_metrics = validate_prediction_against_actual(
         actual_point_day, daily_demand
     )
@@ -505,6 +690,9 @@ def main() -> None:
     policies.to_csv(DATA_OUTPUT / "point_policy.csv", index=False, sep=";")
     daily_policy_features.to_csv(
         DATA_OUTPUT / "daily_policy_features.csv", index=False, sep=";"
+    )
+    inventory_boundaries.to_csv(
+        DATA_OUTPUT / "inventory_boundaries.csv", index=False, sep=";"
     )
     prediction_comparison.to_csv(
         DATA_OUTPUT / "prediction_validation.csv", index=False, sep=";"
@@ -578,6 +766,18 @@ def main() -> None:
                 policies["mean_fill_at_collection_100pct"].mean()
             ),
             "fixed_threshold_summary": fixed_threshold_summary,
+        },
+        "inventory_boundaries": {
+            "initial_inventory_method": "Back-cast from the first observed collection and forecast generation before that collection",
+            "mean_initial_fill_rate": float(
+                inventory_boundaries["initial_fill_rate"].mean()
+            ),
+            "mean_ending_fill_rate": float(
+                inventory_boundaries["ending_fill_rate"].mean()
+            ),
+            "points_with_positive_initial_inventory": int(
+                (inventory_boundaries["initial_inventory_l"] > 0).sum()
+            ),
         },
     }
     (DATA_OUTPUT / "summary.json").write_text(

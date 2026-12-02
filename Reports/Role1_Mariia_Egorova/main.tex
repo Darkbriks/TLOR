@@ -1,0 +1,466 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+
+\definecolor{navy}{HTML}{17365D}
+\definecolor{blue}{HTML}{2563EB}
+\definecolor{lightblue}{HTML}{EAF2FF}
+\definecolor{darkgray}{HTML}{374151}
+\definecolor{green}{HTML}{0F766E}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=blue,
+  pdftitle={Part I - Data Preparation and Collection Policy Features},
+  pdfauthor={Project Team}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small TL-OR Project}
+\fancyhead[R]{\small Part I - Data Preparation and Collection Policy}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist[itemize]{topsep=0.3em,itemsep=0.2em}
+\setlist[enumerate]{topsep=0.3em,itemsep=0.2em}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\metric}[1]{\textcolor{navy}{\textbf{#1}}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.3cm}
+{\Large\textcolor{darkgray}{Transport Logistics and Operations Research Project}\par}
+\vspace{1.1cm}
+{\Huge\bfseries\textcolor{navy}{Part I}\par}
+\vspace{0.35cm}
+{\LARGE Data Preparation, Demand Analysis, and Collection Prioritization\par}
+\vspace{1.6cm}
+\begin{tabular}{rl}
+\textbf{Project section:} & Data and collection-policy analysis\\
+\textbf{Reporting period:} & Initial project phase and priority extension\\
+\textbf{Date:} & December 2026
+\end{tabular}
+\vfill
+\colorbox{lightblue}{%
+\begin{minipage}{0.85\textwidth}
+\centering
+\textbf{Main contribution:} a reproducible data pipeline that transforms the supplied historical collections and linear forecast into validated, point-level inputs for routing and scheduling.
+\end{minipage}}
+\vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Executive Summary}
+
+This first part of the project prepares reliable operational data for the subsequent optimization stages. It covers data auditing, point selection, capacity estimation, demand standardization, forecast validation, collection-threshold analysis, and the construction of daily routing features.
+
+The final modelling set contains \metric{300 active collection points} and \metric{18,900 point-day demand records} over 63 forecast dates. After introducing data-driven initial inventories, the robust point-specific policy recommends \metric{1,133 collections} in the baseline scenario, with a mean predicted fill rate of \metric{93.7\%} at collection. It produces no overflow events in the 80\% and 100\% demand scenarios and four conservative point-day overflow events in the 120\% stress scenario.
+
+The policy table was subsequently extended with seven decision-support variables:
+\code{estimated\_days\_to\_fill\_from\_empty}, \code{recommended\_collections\_per\_week}, \code{days\_since\_last\_collection}, \code{days\_until\_overflow}, \code{overflow\_risk}, \code{collection\_priority}, and \code{mandatory\_collection}. These variables provide collection-frequency guidance and a ranked candidate set while keeping hard operational urgency separate from ordinary recommendations.
+
+\section{Scope and Deliverables}
+
+This part is designed as an independent upstream work package. It does not choose final vehicle routes; instead, it supplies the clean demand, capacity, and urgency information required by the routing algorithms.
+
+The main tasks in this part were:
+
+\begin{itemize}
+  \item audit the supplied historical, forecast, and map data;
+  \item reconcile identifiers and define the active modelling set;
+  \item aggregate repeated container records without deleting valid observations;
+  \item infer a stable working capacity for every active point;
+  \item validate the supplied linear forecast against observed collections;
+  \item test collection thresholds under multiple demand scenarios;
+  \item select a robust point-specific policy;
+  \item create daily priority and mandatory-collection features;
+  \item document all shared tables in English and French.
+\end{itemize}
+
+The pipeline is implemented in \code{scripts/run\_role1\_analysis.py}. It regenerates all data-preparation tables, diagnostic figures, and the machine-readable summary from the original project files.
+
+\section{Data Sources and Scope}
+
+Three source groups were used:
+
+\begin{enumerate}
+  \item \textbf{Historical collections:} \code{Actual\_Situation\_Spring2023.xlsx}.
+  \item \textbf{Provided forecast:} \code{Linear Prediction.csv}.
+  \item \textbf{Spatial register:} \code{points.csv}, together with the list of disappeared points.
+\end{enumerate}
+
+The historical period runs from 14 April to 15 June 2023. It contains 2,165 source rows, 72 distinct tour identifiers, and 39 service dates. After aggregation, it produces 1,772 point-day collection events.
+
+The supplied forecast contains 18,900 rows over 63 dates. It is treated as an external input and is not fitted or retrained in this part of the project.
+
+\section{Data Preparation Method}
+
+\subsection{Aggregation of Historical Collections}
+
+Repeated rows with the same point and date were not automatically classified as duplicates. In many cases, they represented several containers located at the same collection site. Therefore, the pipeline aggregates them by point and date:
+
+\begin{align}
+V_{i,t}^{\mathrm{collected}} &= \sum_r V_{i,t,r}^{\mathrm{collected}},\\
+C_{i,t}^{\mathrm{observed}} &= \sum_r C_{i,t,r}^{\mathrm{container}},\\
+\mathrm{FillRate}_{i,t}^{\mathrm{observed}}
+&= \frac{V_{i,t}^{\mathrm{collected}}}
+{C_{i,t}^{\mathrm{observed}}}.
+\end{align}
+
+The output retains the number of source container records and the number of distinct tour identifiers, preserving traceability.
+
+\subsection{Capacity Inference}
+
+The historical data sometimes reports different aggregated capacities for the same point. For each point, the working capacity is defined as the modal observed aggregated capacity. If several modal values exist, the largest one is retained.
+
+A point-specific kilograms-per-litre ratio is obtained from the supplied forecast. The canonical optimization capacity is then:
+
+\[
+C_i^{\mathrm{kg}} = C_i^{\mathrm{L}} \times
+\operatorname{median}\left(\frac{\mathrm{DailyKg}_{i,t}}
+{\mathrm{DailyL}_{i,t}}\right).
+\]
+
+Litre capacities remain in the output for fill-rate calculations and auditability.
+
+\subsection{Initial and Ending Inventory}
+
+The simulation does not assume that every container is empty on the first forecast date. For each point, the starting inventory is back-cast from its first observed collection:
+
+\[
+I_{i,0}^{\mathrm{L}}
+=
+\operatorname{clip}\left(
+V_{i,\mathrm{first}}^{\mathrm{collected}}
+-\sum_{t=0}^{t_{i,\mathrm{first}}}D_{i,t}^{\mathrm{L}},
+0,C_i^{\mathrm{L}}
+\right).
+\]
+
+All 300 active points have an observed collection within the forecast horizon, so this procedure can be applied to every point. It produces positive starting inventory for 251 points, with an average initial fill rate of 26.3\%. The remaining inventory after the final daily collection decision is also retained; its average fill rate is 43.3\%. The file \code{inventory\_boundaries.csv} provides both boundary states for every point.
+
+\subsection{Active Point Selection}
+
+An active collection point must:
+
+\begin{itemize}
+  \item appear in the historical collection data;
+  \item appear in the supplied forecast;
+  \item not be the depot;
+  \item not be excluded by the disappeared-point list.
+\end{itemize}
+
+This rule produces 300 active points. The number is derived from the supplied files and is not an imposed project requirement.
+
+\section{Data-Quality Findings}
+
+\begin{table}[H]
+\centering
+\caption{Main data-quality findings}
+\begin{tabular}{p{0.60\textwidth}r}
+\toprule
+\textbf{Finding} & \textbf{Count / value}\\
+\midrule
+Historical source rows & 2,165\\
+Aggregated point-day events & 1,772\\
+Repeated point-date source rows & 393\\
+Fully duplicated rows retained as possible container records & 87\\
+Points with variable observed aggregated capacity & 26\\
+Rate-volume inconsistencies greater than 1 litre & 8\\
+Maximum rate-volume difference & 1,500 L\\
+Point-day collections below 50\% fill & 390\\
+Mean observed fill rate at collection & 62.7\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two point identifiers, 117 and 174, are missing from the map register but are not included in the supplied disappeared-point list. These inconsistencies are explicitly recorded in \code{summary.json} rather than silently removed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{images/actual_fill_distribution.png}
+\caption{Observed fill rate at historical collection events.}
+\end{figure}
+
+The historical distribution shows that a substantial number of collections occurred at relatively low fill levels. This supports the introduction of a demand-based collection policy instead of copying historical visit frequencies directly.
+
+\section{Forecast Validation}
+
+For each observed collection event, forecast demand is accumulated from the day after the previous observed collection through the current collection date. The accumulated prediction is then compared with the collected mass and volume.
+
+\begin{table}[H]
+\centering
+\caption{Forecast validation metrics}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Metric} & \textbf{Mass (kg)} & \textbf{Volume (L)}\\
+\midrule
+MAE & 98.52 & 1,262.05\\
+RMSE & 137.38 & 1,853.60\\
+$R^2$ & 0.412 & 0.323\\
+WAPE & 34.2\% & 33.5\%\\
+Total bias & -5.9\% & -6.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The forecast has useful explanatory power but remains imperfect. Its total demand is approximately 6\% below the observed totals, and its WAPE is about 34\%. Consequently, it is suitable as a planning baseline but should not be interpreted as exact daily truth.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{images/prediction_validation_kg.png}
+\caption{Predicted accumulated mass versus actual collected mass.}
+\end{figure}
+
+\section{Collection-Threshold Policy}
+
+\subsection{Threshold Simulation}
+
+Candidate thresholds from 70\% to 95\% were tested for every active point. Each threshold was evaluated under three demand scenarios:
+
+\[
+s \in \{0.8,\ 1.0,\ 1.2\}.
+\]
+
+For each point and scenario, the simulation records:
+
+\begin{itemize}
+  \item number of collections;
+  \item simulated overflow events;
+  \item low-fill collection events;
+  \item mean fill level at collection;
+  \item remaining inventory at the end of the horizon.
+\end{itemize}
+
+\subsection{Robust Policy Selection}
+
+The selected threshold is determined lexicographically:
+
+\begin{enumerate}
+  \item minimize total overflow events over all scenarios;
+  \item minimize baseline collection frequency;
+  \item maximize mean baseline fill at collection;
+  \item use the threshold value as a final deterministic tie-breaker.
+\end{enumerate}
+
+This rule prioritizes operational safety before transport efficiency.
+
+The resulting point-specific policy has:
+
+\begin{itemize}
+  \item 1,133 baseline collection recommendations;
+  \item zero simulated overflow events at 80\%, 100\%, and 120\% demand;
+  \item a mean fill rate of 93.7\% at recommended collection.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{images/threshold_tradeoff.png}
+\caption{Trade-off between a uniform threshold, collection frequency, and overflow risk.}
+\end{figure}
+
+A single high threshold is not robust for every point. The selected thresholds are distributed as follows: 43 points at 70\%, 14 at 75\%, 24 at 80\%, 35 at 85\%, 42 at 90\%, and 142 at 95\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{images/selected_thresholds.png}
+\caption{Distribution of selected point-specific thresholds.}
+\end{figure}
+
+\section{Daily Priority Features}
+
+The threshold policy identifies when a collection is recommended, but it does not rank competing points when the fleet cannot visit all candidates. A normalized priority layer is therefore added.
+
+\subsection{Feature Definitions}
+
+For every point $i$ and day $t$:
+
+\begin{itemize}
+  \item \code{estimated\_days\_to\_fill\_from\_empty}: estimated time for an empty container to reach full capacity;
+  \item \code{recommended\_collections\_per\_week}: long-run collection frequency required by the selected threshold;
+  \item \code{days\_since\_last\_collection}: calendar days since the previous simulated collection;
+  \item \code{days\_until\_overflow}: estimated days until capacity is reached at the current forecast daily volume;
+  \item \code{overflow\_risk}: urgency of reaching capacity within a seven-day horizon;
+  \item \code{collection\_priority}: weighted normalized score in $[0,1]$;
+  \item \code{mandatory\_collection}: hard routing signal for full or imminently full points.
+\end{itemize}
+
+The two collection-frequency indicators are calculated as:
+
+\begin{align}
+F_{i,t}^{\mathrm{days}}
+&= \frac{C_i^{\mathrm{L}}}{\mathrm{DailyL}_{i,t}},\\
+F_{i,t}^{\mathrm{week}}
+&= \frac{7\,\mathrm{DailyL}_{i,t}}
+{C_i^{\mathrm{L}}\theta_i},
+\end{align}
+
+where $F_{i,t}^{\mathrm{days}}$ is the number of days needed to fill an empty container, and $F_{i,t}^{\mathrm{week}}$ is the expected number of collections per week at the selected threshold $\theta_i$. A value of 0.5 collections per week means approximately one collection every two weeks.
+
+The overflow-risk score is:
+
+\[
+R_{i,t}^{\mathrm{overflow}}
+=
+\operatorname{clip}
+\left(
+\frac{8-D_{i,t}^{\mathrm{overflow}}}{7},
+0,1
+\right).
+\]
+
+The priority score is:
+
+\begin{align}
+P_{i,t} ={}&
+0.40\,U_{i,t}^{\mathrm{fill}}
++0.35\,R_{i,t}^{\mathrm{overflow}}\\
+&+0.15\,U_{i,t}^{\mathrm{waiting}}
++0.10\,U_{i,t}^{\mathrm{volume}},
+\end{align}
+
+where
+
+\begin{align}
+U_{i,t}^{\mathrm{fill}}
+&=\operatorname{clip}\left(
+\frac{\mathrm{PredictedFillRate}_{i,t}}{\theta_i},0,1\right),\\
+U_{i,t}^{\mathrm{waiting}}
+&=\operatorname{clip}\left(
+\frac{\mathrm{DaysSinceLastCollection}_{i,t}}{14},0,1\right),\\
+U_{i,t}^{\mathrm{volume}}
+&=\operatorname{clip}\left(
+\frac{\mathrm{DailyL}_{i,t}}{C_i^{\mathrm{L}}},0,1\right).
+\end{align}
+
+A point is mandatory when it is already full or when capacity is expected to be reached no later than the next day:
+
+\[
+M_{i,t}=1
+\quad\Longleftrightarrow\quad
+\mathrm{FillRate}_{i,t}\geq1
+\ \lor\
+D_{i,t}^{\mathrm{overflow}}\leq1.
+\]
+
+\subsection{Resulting Candidate Set}
+
+The generated table contains 18,900 rows and 23 columns. It identifies:
+
+\begin{itemize}
+  \item 1,133 recommended point-day collections;
+  \item 800 mandatory point-day collections;
+  \item priorities ranging from approximately 0.007 to 0.906;
+  \item overflow-risk values constrained to the interval $[0,1]$.
+\end{itemize}
+
+The mandatory flag is deliberately stricter than the recommendation flag, so the two variables have different operational meanings.
+
+\section{Interface with the Optimization Team}
+
+The recommended daily workflow is:
+
+\begin{enumerate}
+  \item filter the table for the planning date;
+  \item include every point with \code{mandatory\_collection = True};
+  \item consider additional recommended or optional points in descending \code{collection\_priority};
+  \item enforce vehicle capacity, route duration, fleet size, and road-distance constraints;
+  \item if not all points can be served, carry waiting time into the next day's priority.
+\end{enumerate}
+
+This separates two decision levels:
+
+\begin{itemize}
+  \item \textbf{Part I:} estimate what should be collected and how urgent it is;
+  \item \textbf{Routing stage:} decide which vehicle serves each selected point and in what order.
+\end{itemize}
+
+The priority is therefore an input coefficient or ranking signal, not a complete routing solution.
+
+\section{Produced Tables}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Part I data products}
+\begin{tabular}{p{0.31\textwidth}p{0.59\textwidth}}
+\toprule
+\textbf{Table} & \textbf{Purpose}\\
+\midrule
+\code{active\_points.csv} & Canonical point register, capacities, coordinates, and active-status decision.\\
+\code{actual\_point\_day.csv} & Historical collections aggregated to one row per point and date.\\
+\code{daily\_demand.csv} & Standardized daily demand from the provided forecast.\\
+\code{threshold\_evaluation.csv} & Full sensitivity analysis for every point-threshold combination.\\
+\code{point\_policy.csv} & Selected robust threshold and scenario performance for each active point.\\
+\code{daily\_policy\_features.csv} & Daily inventory, urgency, priority, and collection signals for routing.\\
+\code{prediction\_validation.csv} & Observed collections matched with accumulated forecast demand.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every shared table has an English/French column guide. A machine-readable bilingual dictionary and SHA-256 manifest are also provided.
+
+\section{Reproducibility and Verification}
+
+The analysis can be regenerated from the repository root with:
+
+\begin{verbatim}
+python -m pip install -r scripts/requirements-role1.txt
+python scripts/run_role1_analysis.py
+\end{verbatim}
+
+Verification performed after the priority extension included:
+
+\begin{itemize}
+  \item successful end-to-end regeneration of all outputs;
+  \item Python syntax compilation;
+  \item confirmation that priority and overflow risk remain within $[0,1]$;
+  \item confirmation that all imminent-overflow rows are mandatory;
+  \item confirmation that mandatory rows form a strict subset of recommendations;
+  \item a synthetic test of waiting-time reset and overflow-day calculations;
+  \item verification of all package SHA-256 checksums.
+\end{itemize}
+
+\section{Limitations}
+
+The current results should be interpreted with the following limitations:
+
+\begin{itemize}
+  \item The linear forecast was provided externally and has not been retrained.
+  \item Initial inventory is estimated by back-casting from the first observed collection; errors in that observation or in the forecast affect the estimate.
+  \item Daily generation is treated as deterministic and uniformly available within a day.
+  \item The exact within-day collection time is unknown; overflow events are conservative diagnostics.
+  \item Modal historical capacity may hide real container changes at some sites.
+  \item The priority weights are transparent operational choices and should be tested through sensitivity analysis.
+  \item Distance, travel time, fleet availability, and vehicle capacity are intentionally left to the routing model.
+\end{itemize}
+
+\section{Conclusion}
+
+The completed first part converts heterogeneous source files into a consistent, documented, and reproducible interface for optimization. The analysis demonstrates that historical operations often collected containers at relatively low fill levels, while a robust point-specific threshold policy can reduce unnecessary visits without simulated overflow in the tested scenarios.
+
+The additional priority layer makes the output directly usable by routing algorithms: mandatory points represent hard operational urgency, while the normalized priority score ranks the remaining candidates. This allows route construction to proceed independently without repeating the data-cleaning and demand-analysis work.
+
+\end{document}
