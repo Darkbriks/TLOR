@@ -9,65 +9,37 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{float}
-\usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{amsmath}
 \usepackage{siunitx}
 \usepackage[hidelinks]{hyperref}
-\usepackage{fancyhdr}
-
-\definecolor{navy}{HTML}{17365D}
-\definecolor{blue}{HTML}{2563EB}
-\definecolor{lightblue}{HTML}{EAF2FF}
-\definecolor{darkgray}{HTML}{374151}
-\definecolor{green}{HTML}{0F766E}
 
 \hypersetup{
-  colorlinks=true,
-  linkcolor=navy,
-  urlcolor=blue,
+  colorlinks=false,
   pdftitle={Part I - Data Preparation and Collection Policy Features},
   pdfauthor={Project Team}
 }
 
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small TL-OR Project}
-\fancyhead[R]{\small Part I - Data Preparation and Collection Policy}
-\fancyfoot[C]{\thepage}
-\setlength{\headheight}{14pt}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.55em}
+\pagestyle{plain}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0pt}
 \setlist[itemize]{topsep=0.3em,itemsep=0.2em}
 \setlist[enumerate]{topsep=0.3em,itemsep=0.2em}
 
 \newcommand{\code}[1]{\texttt{\small #1}}
-\newcommand{\metric}[1]{\textcolor{navy}{\textbf{#1}}}
+\newcommand{\metric}[1]{\textbf{#1}}
+
+\title{Transportation Logistics and Operations Research\\[0.5em]
+\large Part I: Data Preparation, Demand Analysis, and Collection Prioritization}
+\author{Mariia Egorova}
+\date{December 2026}
 
 \begin{document}
 
-\begin{titlepage}
-\centering
-\vspace*{2.3cm}
-{\Large\textcolor{darkgray}{Transport Logistics and Operations Research Project}\par}
-\vspace{1.1cm}
-{\Huge\bfseries\textcolor{navy}{Part I}\par}
-\vspace{0.35cm}
-{\LARGE Data Preparation, Demand Analysis, and Collection Prioritization\par}
-\vspace{1.6cm}
-\begin{tabular}{rl}
-\textbf{Project section:} & Data and collection-policy analysis\\
-\textbf{Reporting period:} & Initial project phase and priority extension\\
-\textbf{Date:} & December 2026
-\end{tabular}
-\vfill
-\colorbox{lightblue}{%
-\begin{minipage}{0.85\textwidth}
-\centering
-\textbf{Main contribution:} a reproducible data pipeline that transforms the supplied historical collections and linear forecast into validated, point-level inputs for routing and scheduling.
-\end{minipage}}
-\vfill
-\end{titlepage}
+\maketitle
+\begin{abstract}
+This report presents the first part of the project: preparation and validation of the supplied collection data, construction of point-level demand and inventory variables, and definition of collection-policy features for the routing and scheduling models.
+\end{abstract}
 
 \tableofcontents
 \newpage
