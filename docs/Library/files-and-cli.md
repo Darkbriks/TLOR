@@ -85,6 +85,7 @@ writes the solution, and prints the indicators:
 | `--weekends-off` | | No truck works on Saturdays and Sundays, from the dates of the data. |
 | `--report FILE` | | Write the time report there. |
 | `--check-each-step` | | Check each window's decisions as they are made, and count the violations in the report. |
+| `--config FILE` | | Read all the options from a JSON file instead (see [3.2](#32-options-from-a-json-file)). |
 | `--help`, `-h` | | Print the usage. |
 
 A `VALUE` is read as an integer when it is one, else as a number, else as
@@ -98,7 +99,55 @@ the containers start empty that day (see
 Every truck has the same capacity and work time from the command line; for a
 mixed fleet or other non-working days, use Python or C++.
 
-### 3.2 Output and exit codes
+### 3.2 Options from a JSON file
+
+`TLOR --config FILE` reads the options from a JSON file, which makes it easy
+to script a series of runs with different settings. The file is an object
+whose keys are the options without their leading `--`:
+
+```json title="run.json"
+{
+    "tables": "data/tables",
+    "maps": "Maps/offline map/data",
+    "out": "local/runs/duration",
+    "trucks": 6,
+    "truck-capacity-kg": 8000,
+    "truck-max-work-s": 28800,
+    "first": "2023-04-16",
+    "route": "nearest_neighbour",
+    "improve": "shift_day",
+    "param": {
+        "route": {"criterion": "duration"},
+        "improve": {"max_iterations": 500, "seed": 7}
+    },
+    "weight": {"distance_m": 1, "overflow_point_days": 1e6},
+    "weekends-off": true,
+    "report": "local/runs/duration/report.json"
+}
+```
+
+The file and the command line give exactly the same choices, with the same
+defaults and rules, because `TLOR` turns the file into the command line it
+stands for and reads that:
+
+- a single-valued option takes a string, a number or a boolean, read as the
+  same text on the command line: `"trucks": 6` is `--trucks 6`, and
+  `"trucks": 6.5` is refused like `--trucks 6.5`;
+- `param` holds one object per step (`schedule`, `route`, `improve`,
+  `evaluation`), mapping a name to its value, and `weight` maps an indicator
+  to its weight. `"param": {"route": {"criterion": "duration"}}` is
+  `--param route.criterion=duration`, and a value is read as described above,
+  so `"criterion": "500"` is the integer 500, as on the command line;
+- the flags `weekends-off` and `check-each-step` take `true` or `false`;
+  `false` is the same as leaving the flag out.
+
+When `--config` is given, every other argument is ignored, with a warning on
+the standard error: a run is set either by the file or by the command line,
+never by a mix of both. Relative paths in the file are relative to the
+current directory, as on the command line. The report records the command
+line the file stands for as `command_line`, and the file as `config`.
+
+### 3.3 Output and exit codes
 
 On success, `TLOR` prints one line per indicator, then the number of
 violations, in total and per kind:
@@ -112,9 +161,10 @@ violations 0
 
 and exits with `0`, **even when there are violations**: read the
 `violations` lines. It exits with `2` on a command-line mistake (unknown
-option, missing value, a value that is not a number), printing the usage,
-and with `1` when the library rejects the data or a parameter, printing the
-error:
+option, missing value, a value that is not a number), or on such a mistake or
+invalid JSON in the `--config` file, printing the usage, and with `1` when a
+file cannot be read or the library rejects the data or a parameter, printing
+the error:
 
 ```text
 TLOR: invalid_param: parameter 'threshold' of method 'threshold' is out of range

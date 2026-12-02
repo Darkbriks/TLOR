@@ -78,8 +78,9 @@ lists the other options: the day range (`--first`, `--last`, as day indices
 or `YYYY-MM-DD` dates), the window (`--horizon`, `--step`), the methods
 (`--schedule`, `--route`, `--improve`), their parameters
 (`--param route.criterion=distance`) and the objective weights
-(`--weight distance_m=1`). It exits with 2 on a command-line mistake and with
-1 when the data or a parameter is rejected.
+(`--weight distance_m=1`). `--config run.json` reads the same options from a
+JSON file instead, to script several runs. It exits with 2 on a command-line
+mistake and with 1 when the data or a parameter is rejected.
 
 ## 3. Presets
 

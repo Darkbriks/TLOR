@@ -74,6 +74,66 @@ tlor_app_exit_test(library-error 1 "active_points.csv" --tables ${TLOR_APP_FIXTU
         --out ${TLOR_APP_OUT}-error --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800)
 tlor_app_exit_test(unknown-method 1 "unknown" ${TLOR_APP_REQUIRED} --route nowhere)
 
+set(TLOR_APP_CONFIG ${CMAKE_BINARY_DIR}/app-config)
+function(tlor_app_config name json)
+    string(CONFIGURE "${json}" json @ONLY)
+    file(WRITE ${TLOR_APP_CONFIG}/${name}.json "${json}")
+endfunction()
+set(TLOR_APP_ALL_OPTIONS --tables ${TLOR_APP_FIXTURE} --maps ${TLOR_APP_FIXTURE}
+        --service-time ${TLOR_APP_FIXTURE}/service_time.csv --out ${TLOR_APP_OUT}-cli
+        --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800 --first 2023-04-14 --last 2 --horizon 2 --step 1
+        --schedule threshold --route nearest_neighbour --improve shift_day
+        --param schedule.threshold=0.5 --param route.criterion=duration --param improve.max_iterations=50
+        --param improve.seed=3 --param evaluation.low_fill_threshold=0.4
+        --weight distance_m=1 --weight overflow_point_days=1e6 --check-each-step --report ${TLOR_APP_OUT}-cli/report.json)
+tlor_app_config(all-options [=[{
+    "tables": "@TLOR_APP_FIXTURE@", "maps": "@TLOR_APP_FIXTURE@",
+    "service-time": "@TLOR_APP_FIXTURE@/service_time.csv", "out": "@TLOR_APP_OUT@-json",
+    "trucks": 1, "truck-capacity-kg": 1000, "truck-max-work-s": 28800,
+    "first": "2023-04-14", "last": 2, "horizon": 2, "step": 1,
+    "schedule": "threshold", "route": "nearest_neighbour", "improve": "shift_day",
+    "param": {
+        "schedule": {"threshold": 0.5}, "route": {"criterion": "duration"},
+        "improve": {"max_iterations": 50, "seed": 3}, "evaluation": {"low_fill_threshold": 0.4}
+    },
+    "weight": {"distance_m": 1, "overflow_point_days": 1e6},
+    "weekends-off": false, "check-each-step": true, "report": "@TLOR_APP_OUT@-json/report.json"
+}]=])
+list(JOIN TLOR_APP_ALL_OPTIONS "," TLOR_APP_ALL_ARGS)
+add_test(NAME app.config-parity COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:tlor_app> "-DARGS=${TLOR_APP_ALL_ARGS}"
+        -DCONFIG=${TLOR_APP_CONFIG}/all-options.json -DCLI_OUT=${TLOR_APP_OUT}-cli -DCONFIG_OUT=${TLOR_APP_OUT}-json
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/app/config_parity.cmake)
+
+tlor_app_config(run [=[{
+    "tables": "@TLOR_APP_FIXTURE@", "maps": "@TLOR_APP_FIXTURE@",
+    "service-time": "@TLOR_APP_FIXTURE@/service_time.csv", "out": "@TLOR_APP_OUT@-config",
+    "trucks": 1, "truck-capacity-kg": 1000, "truck-max-work-s": 28800
+}]=])
+tlor_app_config(missing-option [=[{
+    "tables": "@TLOR_APP_FIXTURE@", "maps": "@TLOR_APP_FIXTURE@", "out": "@TLOR_APP_OUT@-config",
+    "truck-capacity-kg": 1000, "truck-max-work-s": 28800
+}]=])
+tlor_app_config(bad-number [=[{"step": 1.5}]=])
+tlor_app_config(unknown-key [=[{"bogus": 1}]=])
+tlor_app_config(bad-flag [=[{"weekends-off": "yes"}]=])
+tlor_app_config(bad-param [=[{"param": {"route": {"criterion=distance": 1}}}]=])
+tlor_app_config(not-object [=[["--trucks", 1]]=])
+tlor_app_config(not-json [=[{"trucks": 1]=])
+tlor_app_exit_test(config-ignores-arguments 0 "other arguments are ignored"
+        --trucks oops --config ${TLOR_APP_CONFIG}/run.json --bogus)
+tlor_app_exit_test(config-missing-value 2 "--config needs a value" ${TLOR_APP_REQUIRED} --config)
+tlor_app_exit_test(config-twice 2 "--config is given twice"
+        --config ${TLOR_APP_CONFIG}/run.json --config ${TLOR_APP_CONFIG}/run.json)
+tlor_app_exit_test(config-missing-option 2 "missing-option.json: --trucks is required"
+        --config ${TLOR_APP_CONFIG}/missing-option.json)
+tlor_app_exit_test(config-bad-number 2 "--step expects an integer" --config ${TLOR_APP_CONFIG}/bad-number.json)
+tlor_app_exit_test(config-unknown-key 2 "unknown option '--bogus'" --config ${TLOR_APP_CONFIG}/unknown-key.json)
+tlor_app_exit_test(config-bad-flag 2 "--weekends-off expects true or false" --config ${TLOR_APP_CONFIG}/bad-flag.json)
+tlor_app_exit_test(config-bad-param 2 "--param expects names without '='" --config ${TLOR_APP_CONFIG}/bad-param.json)
+tlor_app_exit_test(config-not-object 2 "expects a JSON object" --config ${TLOR_APP_CONFIG}/not-object.json)
+tlor_app_exit_test(config-not-json 2 "invalid JSON" --config ${TLOR_APP_CONFIG}/not-json.json)
+tlor_app_exit_test(config-missing-file 1 "cannot open" --config ${TLOR_APP_CONFIG}/nowhere.json)
+
 add_test(NAME tools.greedy_bound COMMAND $<TARGET_FILE:greedy_bound>)
 set_tests_properties(tools.greedy_bound PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         PASS_REGULAR_EXPRESSION "Number of tours: 14\nTotal distance: 934.4 km")
