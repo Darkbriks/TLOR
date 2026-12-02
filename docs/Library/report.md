@@ -147,7 +147,7 @@ window planned again; the indicator (1099) counts those finally kept.
 
 | Field | Meaning |
 | --- | --- |
-| `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line` and `first_date`. |
+| `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line` and `first_date`, and `config` when run with `--config` (then `command_line` is the command line the file stands for). |
 | `phases`, `counters` (top level) | Phases and counters opened outside any call. |
 | `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`) and method. For `rolling`, the methods joined with `+`, and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, and `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present. |
 | `calls[].seed` | The `seed` parameter when the method has one, else `null`. |

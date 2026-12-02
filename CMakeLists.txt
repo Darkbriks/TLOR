@@ -74,7 +74,7 @@ endif()
 file(GLOB_RECURSE TLOR_APP_SOURCES CONFIGURE_DEPENDS src/app/*.cpp)
 add_executable(tlor_app ${TLOR_APP_SOURCES})
 set_target_properties(tlor_app PROPERTIES OUTPUT_NAME ${PROJECT_NAME})
-target_link_libraries(tlor_app PRIVATE tlor_core)
+target_link_libraries(tlor_app PRIVATE tlor_core nlohmann_json)
 target_include_directories(tlor_app PRIVATE src)
 
 add_executable(greedy_bound src/tools/greedy_bound.cpp)

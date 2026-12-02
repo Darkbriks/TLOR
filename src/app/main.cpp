@@ -11,6 +11,8 @@
 
 #include "io/csv.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -36,7 +38,9 @@ constexpr std::string_view usage =
     "            [--schedule NAME] [--route NAME] [--improve NAME]\n"
     "            [--param schedule|route|improve|evaluation.NAME=VALUE]... [--weight NAME=VALUE]...\n"
     "            [--weekends-off] [--report FILE] [--check-each-step]\n"
-    "D is a day index or a YYYY-MM-DD date.\n";
+    "   or: TLOR --config FILE\n"
+    "D is a day index or a YYYY-MM-DD date. The --config FILE is a JSON object holding the same options,\n"
+    "named without their leading --; every other argument is then ignored.\n";
 
 class UsageError : public std::runtime_error {
 public:
@@ -120,7 +124,7 @@ void add_param(Options& o, std::string_view text) {
     params->set(std::move(name), std::move(value));
 }
 
-Options parse(std::span<char*> args) {
+Options parse(std::span<const std::string> args) {
     Options o;
     std::set<std::string, std::less<>> seen;
     for (std::size_t i = 0; i < args.size(); ++i) {
@@ -225,16 +229,97 @@ std::string number(double value) {
     return {buffer, result.ptr};
 }
 
-std::string command_line(std::span<char*> args) {
+std::string command_line(std::span<const std::string> args) {
     std::string text = "TLOR";
-    for (const char* arg : args) {
+    for (const auto& arg : args) {
         text += ' ';
         text += tlor::io::shown(std::filesystem::path(arg));
     }
     return text;
 }
 
-int run(std::span<char*> args) {
+std::string text_of(const std::string& option, const nlohmann::json& value) {
+    if (value.is_string()) {
+        return value.get<std::string>();
+    }
+    if (value.is_number() || value.is_boolean()) {
+        return value.dump();
+    }
+    throw UsageError(option + " expects a string, a number or a boolean, not " + value.dump());
+}
+
+const nlohmann::json& object_of(const std::string& option, const nlohmann::json& value) {
+    if (!value.is_object()) {
+        throw UsageError(option + " expects a JSON object, not " + value.dump());
+    }
+    return value;
+}
+
+std::string assignment_of(const std::string& option, const std::string& name, const nlohmann::json& value) {
+    if (name.find('=') != std::string::npos) {
+        throw UsageError(option + " expects names without '=', not '" + name + "'");
+    }
+    return name + '=' + text_of(option + ' ' + name, value);
+}
+
+std::vector<std::string> arguments_of(const nlohmann::json& config) {
+    std::vector<std::string> args;
+    for (const auto& [key, value] : object_of("the configuration", config).items()) {
+        const std::string option = "--" + key;
+        if (key == "param") {
+            for (const auto& [step, params] : object_of(option, value).items()) {
+                if (step.find('.') != std::string::npos) {
+                    throw UsageError(option + " expects steps without '.', not '" + step + "'");
+                }
+                for (const auto& [name, param] : object_of(option + ' ' + step, params).items()) {
+                    args.insert(args.end(), {option, assignment_of(option, step + '.' + name, param)});
+                }
+            }
+        } else if (key == "weight") {
+            for (const auto& [name, weight] : object_of(option, value).items()) {
+                args.insert(args.end(), {option, assignment_of(option, name, weight)});
+            }
+        } else if (key == "weekends-off" || key == "check-each-step") {
+            if (!value.is_boolean()) {
+                throw UsageError(option + " expects true or false, not " + value.dump());
+            }
+            if (value.get<bool>()) {
+                args.push_back(option);
+            }
+        } else {
+            args.insert(args.end(), {option, text_of(option, value)});
+        }
+    }
+    return args;
+}
+
+std::vector<std::string> arguments_of(const std::filesystem::path& file) {
+    const std::string text = tlor::io::read_text(file);
+    nlohmann::json config;
+    try {
+        config = nlohmann::json::parse(text);
+    } catch (const nlohmann::json::exception& e) {
+        throw UsageError(std::string("invalid JSON: ") + e.what());
+    }
+    return arguments_of(config);
+}
+
+std::optional<std::filesystem::path> config_of(std::span<char*> args) {
+    const auto is_config = [](const char* arg) { return std::string_view(arg) == "--config"; };
+    const auto config = std::ranges::find_if(args, is_config);
+    if (config == args.end()) {
+        return std::nullopt;
+    }
+    if (std::next(config) == args.end()) {
+        throw UsageError("--config needs a value");
+    }
+    if (std::ranges::find_if(std::next(config, 2), args.end(), is_config) != args.end()) {
+        throw UsageError("--config is given twice");
+    }
+    return std::filesystem::path(*std::next(config));
+}
+
+int run(std::span<const std::string> args, const std::optional<std::filesystem::path>& config) {
     const Options o = parse(args);
     auto loaded = tlor::load_instance({o.tables, o.maps, o.service_time, true});
     const tlor::Instance& instance = loaded.instance;
@@ -256,6 +341,9 @@ int run(std::span<char*> args) {
         report.emplace();
         report->set_context("command_line", command_line(args));
         report->set_context("first_date", tlor::format_date(loaded.first_date));
+        if (config) {
+            report->set_context("config", tlor::io::shown(*config));
+        }
     }
     const tlor::State initial = tlor::State::initial(instance.node_count());
     const auto result = tlor::run_rolling(instance, fleet, initial, options, nullptr, report ? &*report : nullptr);
@@ -276,6 +364,21 @@ int run(std::span<char*> args) {
         std::cout << "violations." << kind << ' ' << count << '\n';
     }
     return 0;
+}
+
+int run(std::span<char*> args) {
+    const auto config = config_of(args);
+    if (!config) {
+        return run(std::vector<std::string>(args.begin(), args.end()), std::nullopt);
+    }
+    if (args.size() > 2) {
+        std::cerr << "TLOR: --config is given, the other arguments are ignored\n";
+    }
+    try {
+        return run(arguments_of(*config), config);
+    } catch (const UsageError& e) {
+        throw UsageError(tlor::io::shown(*config) + ": " + e.what());
+    }
 }
 
 }
