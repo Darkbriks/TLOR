@@ -76,7 +76,7 @@
 
 This first part of the project prepares reliable operational data for the subsequent optimization stages. It covers data auditing, point selection, capacity estimation, demand standardization, forecast validation, collection-threshold analysis, and the construction of daily routing features.
 
-The final modelling set contains \metric{300 active collection points} and \metric{18,900 point-day demand records} over 63 forecast dates. After introducing data-driven initial inventories, the robust point-specific policy recommends \metric{1,133 collections} in the baseline scenario, with a mean predicted fill rate of \metric{93.7\%} at collection. It produces no overflow events in the 80\% and 100\% demand scenarios and four conservative point-day overflow events in the 120\% stress scenario.
+The final modelling set contains \metric{300 active collection points} and \metric{18,900 point-day demand records} over 63 forecast dates. After introducing data-driven initial inventories and a compulsory weekly-service rule, the robust point-specific policy recommends \metric{2,822 collections} in the baseline scenario, with a mean point-level fill rate of \metric{38.9\%} at collection. It produces no overflow events in the 80\% and 100\% demand scenarios and four conservative point-day overflow events in the 120\% stress scenario. Every active point is covered in every rolling seven-day window.
 
 The policy table was subsequently extended with seven decision-support variables:
 \code{estimated\_days\_to\_fill\_from\_empty}, \code{recommended\_collections\_per\_week}, \code{days\_since\_last\_collection}, \code{days\_until\_overflow}, \code{overflow\_risk}, \code{collection\_priority}, and \code{mandatory\_collection}. These variables provide collection-frequency guidance and a ranked candidate set while keeping hard operational urgency separate from ordinary recommendations.
@@ -159,7 +159,7 @@ V_{i,\mathrm{first}}^{\mathrm{collected}}
 \right).
 \]
 
-All 300 active points have an observed collection within the forecast horizon, so this procedure can be applied to every point. It produces positive starting inventory for 251 points, with an average initial fill rate of 26.3\%. The remaining inventory after the final daily collection decision is also retained; its average fill rate is 43.3\%. The file \code{inventory\_boundaries.csv} provides both boundary states for every point.
+All 300 active points have an observed collection within the forecast horizon, so this procedure can be applied to every point. It produces positive starting inventory for 251 points, with an average initial fill rate of 26.3\%. The remaining inventory after the final daily collection decision is also retained; its average fill rate is 6.3\%. The file \code{inventory\_boundaries.csv} provides both boundary states for every point.
 
 \subsection{Active Point Selection}
 
@@ -244,6 +244,8 @@ Candidate thresholds from 70\% to 95\% were tested for every active point. Each 
 s \in \{0.8,\ 1.0,\ 1.2\}.
 \]
 
+In every scenario, collection is triggered either when the fill threshold is reached or when required to ensure at least one service in every rolling seven-day window.
+
 For each point and scenario, the simulation records:
 
 \begin{itemize}
@@ -270,9 +272,10 @@ This rule prioritizes operational safety before transport efficiency.
 The resulting point-specific policy has:
 
 \begin{itemize}
-  \item 1,133 baseline collection recommendations;
-  \item zero simulated overflow events at 80\%, 100\%, and 120\% demand;
-  \item a mean fill rate of 93.7\% at recommended collection.
+  \item 2,822 baseline collection recommendations;
+  \item zero simulated overflow events at 80\% and 100\% demand and four conservative events at 120\% demand;
+  \item a mean point-level fill rate of 38.9\% at recommended collection;
+  \item complete coverage of all 300 points in every rolling seven-day window.
 \end{itemize}
 
 \begin{figure}[H]
@@ -281,7 +284,7 @@ The resulting point-specific policy has:
 \caption{Trade-off between a uniform threshold, collection frequency, and overflow risk.}
 \end{figure}
 
-A single high threshold is not robust for every point. The selected thresholds are distributed as follows: 43 points at 70\%, 14 at 75\%, 24 at 80\%, 35 at 85\%, 42 at 90\%, and 142 at 95\%.
+A single high threshold is not robust for every point. The selected thresholds are distributed as follows: 208 points at 70\%, 20 at 75\%, 24 at 80\%, 25 at 85\%, 15 at 90\%, and 8 at 95\%.
 
 \begin{figure}[H]
 \centering
@@ -299,12 +302,12 @@ For every point $i$ and day $t$:
 
 \begin{itemize}
   \item \code{estimated\_days\_to\_fill\_from\_empty}: estimated time for an empty container to reach full capacity;
-  \item \code{recommended\_collections\_per\_week}: long-run collection frequency required by the selected threshold;
+  \item \code{recommended\_collections\_per\_week}: required collection frequency, bounded below by one visit per week;
   \item \code{days\_since\_last\_collection}: calendar days since the previous simulated collection;
   \item \code{days\_until\_overflow}: estimated days until capacity is reached at the current forecast daily volume;
   \item \code{overflow\_risk}: urgency of reaching capacity within a seven-day horizon;
   \item \code{collection\_priority}: weighted normalized score in $[0,1]$;
-  \item \code{mandatory\_collection}: hard routing signal for full or imminently full points.
+  \item \code{mandatory\_collection}: hard routing signal for the weekly deadline or for full or imminently full points.
 \end{itemize}
 
 The two collection-frequency indicators are calculated as:
@@ -313,11 +316,11 @@ The two collection-frequency indicators are calculated as:
 F_{i,t}^{\mathrm{days}}
 &= \frac{C_i^{\mathrm{L}}}{\mathrm{DailyL}_{i,t}},\\
 F_{i,t}^{\mathrm{week}}
-&= \frac{7\,\mathrm{DailyL}_{i,t}}
-{C_i^{\mathrm{L}}\theta_i},
+&= \max\left(1,\frac{7\,\mathrm{DailyL}_{i,t}}
+{C_i^{\mathrm{L}}\theta_i}\right),
 \end{align}
 
-where $F_{i,t}^{\mathrm{days}}$ is the number of days needed to fill an empty container, and $F_{i,t}^{\mathrm{week}}$ is the expected number of collections per week at the selected threshold $\theta_i$. A value of 0.5 collections per week means approximately one collection every two weeks.
+where $F_{i,t}^{\mathrm{days}}$ is the number of days needed to fill an empty container, and $F_{i,t}^{\mathrm{week}}$ is the required number of collections per week at the selected threshold $\theta_i$, subject to a minimum of one.
 
 The overflow-risk score is:
 
@@ -355,14 +358,23 @@ U_{i,t}^{\mathrm{volume}}
 \frac{\mathrm{DailyL}_{i,t}}{C_i^{\mathrm{L}}},0,1\right).
 \end{align}
 
-A point is mandatory when it is already full or when capacity is expected to be reached no later than the next day:
+A point is mandatory when its weekly service deadline is reached, when it is already full, or when capacity is expected to be reached no later than the next day:
 
 \[
 M_{i,t}=1
 \quad\Longleftrightarrow\quad
 \mathrm{FillRate}_{i,t}\geq1
 \ \lor\
-D_{i,t}^{\mathrm{overflow}}\leq1.
+D_{i,t}^{\mathrm{overflow}}\leq1
+\ \lor\
+W_{i,t}=1,
+\]
+
+where $W_{i,t}=1$ marks the latest feasible service day under the rolling seven-day coverage rule. The routing ILP must equivalently enforce
+
+\[
+\sum_{\tau=t}^{t+6} x_{i,\tau}\geq1
+\qquad \forall i,t.
 \]
 
 \subsection{Resulting Candidate Set}
@@ -370,9 +382,9 @@ D_{i,t}^{\mathrm{overflow}}\leq1.
 The generated table contains 18,900 rows and 23 columns. It identifies:
 
 \begin{itemize}
-  \item 1,133 recommended point-day collections;
-  \item 800 mandatory point-day collections;
-  \item priorities ranging from approximately 0.007 to 0.906;
+  \item 2,822 recommended point-day collections;
+  \item 2,821 mandatory point-day collections;
+  \item priorities ranging from approximately 0.009 to 0.839;
   \item overflow-risk values constrained to the interval $[0,1]$.
 \end{itemize}
 
@@ -439,6 +451,7 @@ Verification performed after the priority extension included:
   \item confirmation that priority and overflow risk remain within $[0,1]$;
   \item confirmation that all imminent-overflow rows are mandatory;
   \item confirmation that mandatory rows form a strict subset of recommendations;
+  \item confirmation that every rolling seven-day window contains at least one recommended collection for every active point;
   \item a synthetic test of waiting-time reset and overflow-day calculations;
   \item verification of all package SHA-256 checksums.
 \end{itemize}
