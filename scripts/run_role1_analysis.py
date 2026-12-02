@@ -47,6 +47,7 @@ DISAPPEARED_IDS = {
 THRESHOLDS = (0.70, 0.75, 0.80, 0.85, 0.90, 0.95)
 DEMAND_SCENARIOS = (0.80, 1.00, 1.20)
 OVERFLOW_RISK_HORIZON_DAYS = 7
+MAX_DAYS_BETWEEN_COLLECTIONS = 7
 WAITING_TIME_NORMALIZATION_DAYS = 14
 PRIORITY_WEIGHTS = {
     "fill_rate": 0.40,
@@ -248,18 +249,39 @@ def simulate_threshold(
     collections = 0
     overflow_events = 0
     low_fill_events = 0
+    last_collection_day_index: int | None = None
 
-    for row in point_demand.itertuples(index=False):
+    for day_index, row in enumerate(point_demand.itertuples(index=False)):
         inventory_l += float(row.daily_l) * scale
         inventory_kg += float(row.daily_kg) * scale
         fill_rate = inventory_l / capacity_l
-        if fill_rate >= threshold:
+        daily_l = float(row.daily_l) * scale
+        remaining_l = max(capacity_l - inventory_l, 0.0)
+        days_until_overflow = (
+            0
+            if inventory_l >= capacity_l
+            else int(np.ceil(remaining_l / daily_l))
+            if daily_l > 0
+            else 9999
+        )
+        weekly_service_due = (
+            day_index >= MAX_DAYS_BETWEEN_COLLECTIONS - 1
+            if last_collection_day_index is None
+            else day_index - last_collection_day_index
+            >= MAX_DAYS_BETWEEN_COLLECTIONS
+        )
+        if (
+            fill_rate >= threshold
+            or days_until_overflow <= 1
+            or weekly_service_due
+        ):
             collections += 1
             fills.append(fill_rate)
             overflow_events += int(fill_rate > 1.0)
             low_fill_events += int(fill_rate < 0.5)
             inventory_l = 0.0
             inventory_kg = 0.0
+            last_collection_day_index = day_index
 
     return {
         "collections": collections,
@@ -343,20 +365,22 @@ def build_daily_policy_features(
             estimated_days_to_fill_from_empty = (
                 round(capacity_l / daily_l, 4) if daily_l > 0 else 9999.0
             )
-            recommended_collections_per_week = (
-                round(7.0 * daily_l / (capacity_l * threshold), 4)
-                if daily_l > 0
-                else 0.0
+            recommended_collections_per_week = round(
+                max(1.0, 7.0 * daily_l / (capacity_l * threshold)), 4
             )
             remaining_l = max(capacity_l - inventory_l, 0.0)
             days_until_capacity = (
                 int(np.floor(remaining_l / daily_l)) if daily_l > 0 else 9999
             )
-            recommended = fill_rate >= threshold
             days_since_last_collection = (
                 int((current_date - last_collection_date).days)
                 if last_collection_date is not None
                 else int((current_date - first_date).days)
+            )
+            weekly_service_due = (
+                days_since_last_collection >= MAX_DAYS_BETWEEN_COLLECTIONS - 1
+                if last_collection_date is None
+                else days_since_last_collection >= MAX_DAYS_BETWEEN_COLLECTIONS
             )
             days_until_overflow = (
                 0
@@ -364,6 +388,11 @@ def build_daily_policy_features(
                 else int(np.ceil(remaining_l / daily_l))
                 if daily_l > 0
                 else 9999
+            )
+            recommended = bool(
+                fill_rate >= threshold
+                or days_until_overflow <= 1
+                or weekly_service_due
             )
             overflow_risk = float(
                 np.clip(
@@ -397,7 +426,9 @@ def build_daily_policy_features(
                 * expected_volume_urgency
             )
             mandatory_collection = bool(
-                fill_rate >= 1.0 or days_until_overflow <= 1
+                fill_rate >= 1.0
+                or days_until_overflow <= 1
+                or weekly_service_due
             )
             records.append(
                 {
@@ -756,7 +787,7 @@ def main() -> None:
         },
         "prediction_validation": prediction_metrics,
         "policy": {
-            "method": "Lexicographic robust threshold selection across 80%, 100%, and 120% demand scenarios",
+            "method": "Lexicographic robust threshold selection across 80%, 100%, and 120% demand scenarios, with at least one collection in every rolling seven-day window",
             "threshold_counts": policy_threshold_counts,
             "base_case_collections": int(policies["collections_100pct"].sum()),
             "overflow_80pct": int(policies["overflow_events_80pct"].sum()),

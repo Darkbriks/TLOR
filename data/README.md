@@ -43,7 +43,7 @@ Daily predicted state under the selected point-specific collection threshold.
 
 Recommended use: Main hand-off to routing/scheduling. Route all `mandatory_collection = True` points first, then rank optional candidates by descending `collection_priority`. `recommended_collection` remains a planning signal, not a final vehicle route.
 
-The table also reports `estimated_days_to_fill_from_empty` and `recommended_collections_per_week` for each point and forecast date. The weekly frequency is a long-run planning rate: for example, 0.5 means approximately one collection every two weeks.
+The table also reports `estimated_days_to_fill_from_empty` and `recommended_collections_per_week` for each point and forecast date. The frequency is never below one collection per week; faster-filling points may require more visits.
 
 The simulation no longer assumes that every container is empty on the first date. `initial_inventory_l` is back-cast from the first observed collection, and `inventory_l_end_of_day` gives the remaining volume after each daily collection decision.
 
@@ -83,7 +83,8 @@ Recommended use: Role 1/Role 4 sensitivity analysis and policy review. point_pol
 - The supplied linear forecast is treated as fixed daily demand per point; Role 1 did not train this forecast.
 - Collection recommendations do not account for road distances, truck capacity, route duration, or daily fleet limits. Those constraints belong to the routing/optimization stage.
 - `collection_priority` is a normalized operational score: 40% fill urgency, 35% seven-day overflow risk, 15% waiting time normalized at 14 days, and 10% expected daily volume relative to capacity.
-- `mandatory_collection` is true only when the point is full/overflowing or when it is expected to reach capacity no later than the next day. It is intentionally stricter than `recommended_collection`; routing must handle mandatory points before optimizing optional visits.
+- Every active point must be collected at least once in every rolling seven-day window. On the seventh day without service, both `mandatory_collection` and `recommended_collection` become true even if the fill threshold has not been reached.
+- `mandatory_collection` is true when the weekly service deadline is reached, the point is full/overflowing, or capacity is expected to be reached no later than the next day. It is intentionally stricter than `recommended_collection`; routing must handle mandatory points before optimizing optional visits.
 
 ## Important interpretation
 
