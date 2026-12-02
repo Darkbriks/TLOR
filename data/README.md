@@ -41,7 +41,15 @@ Recommended use: Demand simulation input. The forecast was supplied with the sub
 
 Daily predicted state under the selected point-specific collection threshold.
 
-Recommended use: Main hand-off to routing/scheduling. recommended_collection is a planning signal, not a final vehicle route.
+Recommended use: Main hand-off to routing/scheduling. Route all `mandatory_collection = True` points first, then rank optional candidates by descending `collection_priority`. `recommended_collection` remains a planning signal, not a final vehicle route.
+
+The table also reports `estimated_days_to_fill_from_empty` and `recommended_collections_per_week` for each point and forecast date. The weekly frequency is a long-run planning rate: for example, 0.5 means approximately one collection every two weeks.
+
+The simulation no longer assumes that every container is empty on the first date. `initial_inventory_l` is back-cast from the first observed collection, and `inventory_l_end_of_day` gives the remaining volume after each daily collection decision.
+
+### `inventory_boundaries.csv`
+
+One row per active point with the estimated inventory at the start of the forecast and the simulated inventory at the end. Use this table when initializing or checking a routing horizon.
 
 ### `point_policy.csv`
 
@@ -74,6 +82,8 @@ Recommended use: Role 1/Role 4 sensitivity analysis and policy review. point_pol
 - Initial simulated inventory is assumed to be zero on 2023-04-14.
 - The supplied linear forecast is treated as fixed daily demand per point; Role 1 did not train this forecast.
 - Collection recommendations do not account for road distances, truck capacity, route duration, or daily fleet limits. Those constraints belong to the routing/optimization stage.
+- `collection_priority` is a normalized operational score: 40% fill urgency, 35% seven-day overflow risk, 15% waiting time normalized at 14 days, and 10% expected daily volume relative to capacity.
+- `mandatory_collection` is true only when the point is full/overflowing or when it is expected to reach capacity no later than the next day. It is intentionally stricter than `recommended_collection`; routing must handle mandatory points before optimizing optional visits.
 
 ## Important interpretation
 
