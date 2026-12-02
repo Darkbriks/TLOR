@@ -58,6 +58,7 @@ The phases of the built-in pieces:
 | `threshold` | `due_days`, counter `collections` |
 | `nearest_neighbour` | `construction`, counter `candidates_evaluated` |
 | `shift_day` | `initial_routing`, `search` with counters `moves_evaluated` and `moves_accepted` |
+| `insert_nearby` | `initial_routing`, `insertion` with counter `points_added` |
 
 ## 3. Adding phases to a method
 

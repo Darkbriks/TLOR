@@ -18,4 +18,7 @@ MethodInfo greedy_info();
 Solution improve_shift_day(const ImproveRequest& request);
 MethodInfo shift_day_info();
 
+Solution improve_insert_nearby(const ImproveRequest& request);
+MethodInfo insert_nearby_info();
+
 }

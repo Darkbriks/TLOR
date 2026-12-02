@@ -23,6 +23,7 @@ def test_builtin_listing():
     assert route["nearest_neighbour"].description
     assert [p.name for p in improve["shift_day"].params] == ["max_iterations", "max_shift", "seed"]
     assert improve["shift_day"].params[2].min == 0
+    assert [p.name for p in improve["insert_nearby"].params] == ["max_detour_m", "min_fill"]
     with pytest.raises(tlor.InvalidArgument):
         tlor.methods("routing")
 
