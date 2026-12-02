@@ -67,6 +67,7 @@ TEST_CASE("capi: builtin methods listed") {
     CHECK(contains(names(TLOR_STEP_SCHEDULE), "threshold"));
     CHECK(contains(names(TLOR_STEP_ROUTE), "nearest_neighbour"));
     CHECK(contains(names(TLOR_STEP_IMPROVE), "shift_day"));
+    CHECK(contains(names(TLOR_STEP_IMPROVE), "insert_nearby"));
     CHECK(tlor_method_name(TLOR_STEP_ROUTE, 1000) == nullptr);
     CHECK(std::string(tlor_method_description(TLOR_STEP_SCHEDULE, "threshold")).size() > 0);
     CHECK(tlor_method_description(TLOR_STEP_SCHEDULE, "nope") == nullptr);

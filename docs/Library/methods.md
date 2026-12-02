@@ -1,18 +1,18 @@
 ---
 title: Built-in methods
-description: The methods shipped with the library, threshold, nearest_neighbour, greedy and shift_day, their exact rules and their parameters.
+description: The methods shipped with the library, threshold, nearest_neighbour, greedy, shift_day and insert_nearby, their exact rules and their parameters.
 sidebar:
   order: 4
 ---
 
 The library ships one reference method per step, plus a second route
-method, `greedy`. Together they give a complete, checkable solution on the
+method, `greedy`, and a second improve method, `insert_nearby`. Together they give a complete, checkable solution on the
 real data, serve as the baseline other methods are compared with, and show
 how a method is written. The owners of the schedule, routing and improvement
 roles take them over: tune them, replace them, or add better methods next to
 them.
 
-All four are deterministic: the same inputs and parameters give the same
+All five are deterministic: the same inputs and parameters give the same
 result, and ties are broken by the smaller node index.
 
 To list the methods of a step and their parameters at run time, including
@@ -152,7 +152,62 @@ Report phases and counters: `initial_routing`, then `search` with
 `moves_evaluated` and `moves_accepted`; the routing calls appear inside as
 `call:route/<method>`.
 
-## 5. Choosing parameters
+## 5. `insert_nearby` (improve)
+
+Adds to the existing routes the points that are not collected that day but
+lie close to them, as long as no constraint breaks.
+
+| Parameter | Type | Default | Bounds | Meaning |
+| --- | --- | --- | --- | --- |
+| `max_detour_m` | double | `500` | `≥ 0` | Largest extra distance an added point may cost its route, in metres. |
+| `min_fill` | double | `0.5` | `[0, 1]` | Predicted fill rate a point must reach that day to be added. |
+
+1. Days of the solution that are planned but not routed are routed first,
+   with the route method given to `improve`.
+2. The days are then taken in order. The levels come from `simulate` on the
+   predicted demand, with the points already added on earlier days.
+3. The **candidates** of a day are the active points whose level reaches
+   `min_fill × capacity_kg`, leaving out those already collected or visited
+   that day and those already past their `max_days` attribute. A candidate
+   can go between any two consecutive nodes of a route; its **detour** is
+   `distance(a, p) + distance(p, b) − distance(a, b)`, in the direction of
+   the route.
+4. An insertion is allowed when its detour is at most `max_detour_m`, the
+   route's load stays within the truck's `capacity_kg`, and the truck's work
+   over all its routes of the day stays within `max_work_s`. Routes whose
+   truck is unavailable that day, or whose truck has a route that does not
+   start and end at the depot or visits an unplanned node, are left alone.
+5. The allowed insertion with the smallest detour is made (ties to the
+   smaller node index), the point is added to the plan that day, and the
+   search starts again on the same day until no insertion is allowed.
+
+An added collection empties the point earlier, so its later collections
+carry less and no route of a later day can become too heavy: the method adds
+no violation, and `check` on the predicted demand finds none it did not find
+before. A point past its `max_days` is left out because collecting it in the
+middle of its delay would start a second one. It does not use the weights and never re-routes a day it has
+changed; the routes keep their order and only grow.
+
+The point's later collections in the plan stay where they are. With
+`run_rolling`, the days after the kept ones are planned again, so an added
+collection pushes the next one back; on a plan used as it is, the later
+collection of an added point is made with less waste in the container.
+
+On the real data, day by day over 63 days with `threshold` (0.85),
+`nearest_neighbour`, 6 trucks of 8 t and 8 h, weekends off, and a release
+build:
+
+| Improve | Distance | Routes | Collections | Low-fill collections | Violations | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| none | 5,722 km | 79 | 1,099 | 18 | 0 | 0.004 s |
+| `insert_nearby` | 4,901 km | 63 | 1,320 | 10 | 0 | 0.11 s |
+| `insert_nearby`, `max_detour_m=1000` | 4,842 km | 60 | 1,282 | 11 | 0 | 0.12 s |
+| `insert_nearby`, `min_fill=0.3` | 4,698 km | 59 | 1,430 | 434 | 0 | 0.23 s |
+
+Report phases and counter: `initial_routing`, then `insertion` with
+`points_added`.
+
+## 6. Choosing parameters
 
 Parameters are checked before the method runs: an unknown name, a wrong type
 or a value out of bounds fails with `invalid_param`, and the message names

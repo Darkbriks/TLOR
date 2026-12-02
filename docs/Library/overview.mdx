@@ -45,8 +45,9 @@ flowchart LR
 - **Steps.** `schedule`, `route` and `improve` each take a **method name**
   and its parameters. `run_rolling` chains them over a rolling horizon, day by
   day or week by week. See [Steps and the rolling driver](../steps/).
-- **Methods.** Each step has a registry of methods. Four methods ship with
-  the library (`threshold`, `nearest_neighbour`, `greedy`, `shift_day`), and
+- **Methods.** Each step has a registry of methods. Five methods ship with
+  the library (`threshold`, `nearest_neighbour`, `greedy`, `shift_day`,
+  `insert_nearby`), and
   anyone can add more, in C++ or in Python, without touching the steps. See
   [Built-in methods](../methods/).
 - **Judges.** `evaluate` computes 14 indicators per day and in total; the
@@ -101,7 +102,7 @@ PYTHONPATH=python .venv/bin/python quick_start.py
 <CardGrid>
 	<LinkCard title="Concepts" href="../concepts/" description="Days, states, the fill convention, plans, routes, indicators and the objective." />
 	<LinkCard title="Steps and the rolling driver" href="../steps/" description="What each step takes and returns, and how run_rolling chains them." />
-	<LinkCard title="Built-in methods" href="../methods/" description="threshold, nearest_neighbour and shift_day: rules and parameters." />
+	<LinkCard title="Built-in methods" href="../methods/" description="threshold, nearest_neighbour, greedy, shift_day and insert_nearby: rules and parameters." />
 	<LinkCard title="Python package" href="../python/" description="Every class and function, and how to write a method in Python." />
 	<LinkCard title="C++" href="../cpp/" description="Use the library from C++ and add a built-in method." />
 	<LinkCard title="C interface" href="../c-api/" description="Handles, status codes, lifetimes and external methods." />
