@@ -84,6 +84,19 @@ TEST_CASE("frequency: a point with no demand is visited once per period") {
     CHECK(days_of(run(inst, fleet_with_days_off({}), 4), 1).size() == 1);
 }
 
+TEST_CASE("frequency: two equal points land on different days") {
+    auto a = small_arrays();
+    a.active = {1, 1, 0, 0, 0, 0};
+    for (int day = 0; day < a.day_count; ++day) {
+        a.demand_kg[static_cast<std::size_t>(day * a.node_count + 1)] = 30;
+    }
+    tlor::Instance inst(tlor::InstanceData{a.node_count, a.depot, a.day_count, a.distance_m, a.duration_s,
+                                           a.service_s, a.capacity_kg, a.active, a.demand_kg});
+    auto plan = run(inst, fleet_with_days_off({}), 4);
+    CHECK(days_of(plan, 0) == V{0, 2});
+    CHECK(days_of(plan, 1) == V{1, 3});
+}
+
 TEST_CASE("frequency: a one-day period collects every point") {
     auto plan = run(tlor::test::small_instance(), fleet_with_days_off({}), 1);
     CHECK(std::ranges::equal(plan.points(0), V{0, 1, 2, 3}));

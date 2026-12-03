@@ -40,11 +40,12 @@ never changes afterwards, except for its named attributes.
 so a method can receive new data without any change to the library. A value
 of NaN means "not set for this node". Two names have a meaning:
 
-- `threshold`: the fill rate at which the `threshold` method collects a point
-  (loaded from `point_policy.csv`);
+- `threshold`: the fill rate at which the `threshold` method collects a point,
+  and that the `frequency` method keeps each point under (loaded from
+  `point_policy.csv`);
 - `max_days`: the longest gap, in days, allowed between two collections of a
-  point. The `threshold` method respects it and the checker reports any gap
-  longer than it.
+  point. The `threshold` and `frequency` methods respect it and the checker
+  reports any gap longer than it.
 
 Any other name is free for your own methods.
 

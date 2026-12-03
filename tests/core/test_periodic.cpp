@@ -63,10 +63,14 @@ TEST_CASE("periodic: the solution repeats the pattern") {
 }
 
 TEST_CASE("periodic: a later start shifts the pattern days") {
-    auto result = run(options(2, 6, 2), open_fleet());
-    CHECK(result.pattern.plan().start() == 2);
-    for (tlor::Day d = 2; d <= 6; ++d) {
-        CHECK(std::ranges::equal(result.solution.plan().points(d), result.pattern.plan().points(2 + (d - 2) % 2)));
+    auto result = run(options(1, 6, 2), open_fleet());
+    CHECK(result.pattern.plan().start() == 1);
+    CHECK(std::ranges::equal(result.pattern.plan().points(1), V{0, 3}));
+    CHECK(std::ranges::equal(result.pattern.plan().points(2), V{1, 2, 3}));
+    for (tlor::Day d = 1; d <= 6; ++d) {
+        CHECK(std::ranges::equal(result.solution.plan().points(d), result.pattern.plan().points(1 + (d - 1) % 2)));
+        CHECK(std::ranges::equal(result.solution.routes(d)->routes(),
+                                 result.pattern.routes(1 + (d - 1) % 2)->routes()));
     }
 }
 
@@ -85,9 +89,12 @@ TEST_CASE("periodic: check and evaluation use the realized demand") {
     }
     tlor::Demand realized(7, 6, more);
     auto result = run(options(0, 6, 4), open_fleet(), &realized);
+    auto forecast = run(options(0, 6, 4), open_fleet());
     CHECK(std::ranges::any_of(result.violations, [](const tlor::Violation& v) {
         return v.kind == tlor::ViolationKind::capacity && v.day == 5;
     }));
+    CHECK(result.evaluation.total.at("collected_kg") > forecast.evaluation.total.at("collected_kg"));
+    CHECK(result.end_state.level_kg[1] > forecast.end_state.level_kg[1]);
 }
 
 TEST_CASE("periodic: a day off that repeats is accepted") {
