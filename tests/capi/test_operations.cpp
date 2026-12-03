@@ -218,6 +218,36 @@ TEST_CASE("capi: run_rolling") {
     CHECK(tlor_run_rolling(h.inst, h.fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_ERROR_INVALID_ARGUMENT);
 }
 
+TEST_CASE("capi: run_periodic") {
+    tlor_instance* inst = small_instance_handle();
+    const double capacity[2] = {150, 150};
+    const double work[2] = {3600, 3600};
+    tlor_fleet* fleet = nullptr;
+    REQUIRE(tlor_fleet_create(2, capacity, work, 7, nullptr, &fleet) == TLOR_OK);
+    tlor_periodic_options options{};
+    options.first_day = 0;
+    options.last_day = 6;
+    options.period = 4;
+    options.schedule_method = "frequency";
+    options.route_method = "nearest_neighbour";
+    tlor_periodic_result* result = nullptr;
+    REQUIRE(tlor_run_periodic(inst, fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_OK);
+    CHECK(plan_points(tlor_solution_plan(tlor_periodic_result_pattern(result)), 1) == std::vector<int32_t>{2, 3});
+    CHECK(plan_points(tlor_solution_plan(tlor_periodic_result_solution(result)), 5) == std::vector<int32_t>{2, 3});
+    CHECK(tlor_violations_count(tlor_periodic_result_violations(result)) == 0);
+    double overflow = -1;
+    REQUIRE(tlor_indicators_get(tlor_evaluation_total(tlor_periodic_result_evaluation(result)), "overflow_point_days",
+                                &overflow) == TLOR_OK);
+    CHECK(overflow == 0);
+    CHECK(tlor_state_last_collection(tlor_periodic_result_end_state(result))[3] == 6);
+    tlor_periodic_result_destroy(result);
+    options.period = 8;
+    CHECK(tlor_run_periodic(inst, fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_ERROR_INVALID_ARGUMENT);
+    CHECK(tlor_periodic_result_pattern(nullptr) == nullptr);
+    tlor_fleet_destroy(fleet);
+    tlor_instance_destroy(inst);
+}
+
 TEST_CASE("capi: report") {
     Handles h;
     tlor_report* report = nullptr;

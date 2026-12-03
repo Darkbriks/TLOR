@@ -1,6 +1,6 @@
 /**
  * @file operations.h
- * @brief Steps, simulation, evaluation, checker and rolling driver of the C interface.
+ * @brief Steps, simulation, evaluation, checker and drivers of the C interface.
  *
  * NULL params, weights and evaluation params mean empty; a NULL state means empty containers never collected; a
  * NULL demand_kg means the predicted demand, otherwise day_count × node_count values, day-major. Methods are
@@ -21,6 +21,7 @@ typedef struct tlor_indicators tlor_indicators;
 typedef struct tlor_evaluation tlor_evaluation;
 typedef struct tlor_violations tlor_violations;
 typedef struct tlor_rolling_result tlor_rolling_result;
+typedef struct tlor_periodic_result tlor_periodic_result;
 
 /** @brief Plans start_day to start_day + horizon - 1 with a schedule method. */
 TLOR_API tlor_status tlor_schedule(const tlor_instance *instance, const tlor_fleet *fleet, const tlor_state *state,
@@ -115,6 +116,37 @@ TLOR_API const tlor_evaluation *tlor_rolling_result_evaluation(const tlor_rollin
 TLOR_API const tlor_violations *tlor_rolling_result_violations(const tlor_rolling_result *result);
 /** @brief State after the last day, borrowed. */
 TLOR_API const tlor_state *tlor_rolling_result_end_state(const tlor_rolling_result *result);
+
+/** @brief Settings of a periodic run: a pattern of period days from first_day, repeated until last_day. */
+typedef struct tlor_periodic_options {
+    int32_t first_day;
+    int32_t last_day;
+    int32_t period;
+    const char *schedule_method;
+    const tlor_params *schedule_params;
+    const char *route_method;
+    const tlor_params *route_params;
+    const tlor_params *weights;
+    const tlor_params *evaluation_params;
+} tlor_periodic_options;
+
+/** @brief Runs the periodic driver; realized_demand_kg NULL means the predicted demand. */
+TLOR_API tlor_status tlor_run_periodic(const tlor_instance *instance, const tlor_fleet *fleet,
+                                       const tlor_state *initial, const tlor_periodic_options *options,
+                                       const double *realized_demand_kg, tlor_report *report,
+                                       tlor_periodic_result **out);
+/** @brief Frees a periodic result. */
+TLOR_API void tlor_periodic_result_destroy(tlor_periodic_result *result);
+/** @brief Pattern of the run, period days from the first day, borrowed. */
+TLOR_API const tlor_solution *tlor_periodic_result_pattern(const tlor_periodic_result *result);
+/** @brief Pattern repeated over the whole run, borrowed. */
+TLOR_API const tlor_solution *tlor_periodic_result_solution(const tlor_periodic_result *result);
+/** @brief Evaluation of the repeated solution, borrowed. */
+TLOR_API const tlor_evaluation *tlor_periodic_result_evaluation(const tlor_periodic_result *result);
+/** @brief Violations of the repeated solution, borrowed. */
+TLOR_API const tlor_violations *tlor_periodic_result_violations(const tlor_periodic_result *result);
+/** @brief State after the last day, borrowed. */
+TLOR_API const tlor_state *tlor_periodic_result_end_state(const tlor_periodic_result *result);
 
 #ifdef __cplusplus
 }
