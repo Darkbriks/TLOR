@@ -33,6 +33,7 @@ for _name in ("instance", "fleet", "state", "params", "weights", "report"):
     _f[f"schedule_{_name}"] = declare(f"tlor_schedule_request_{_name}", H, [H])
 _f["schedule_start_day"] = declare("tlor_schedule_request_start_day", c_int32, [H])
 _f["schedule_horizon"] = declare("tlor_schedule_request_horizon", c_int32, [H])
+_f["schedule_repeat_until"] = declare("tlor_schedule_request_repeat_until", c_int32, [H])
 for _name in ("instance", "fleet", "params", "weights", "report"):
     _f[f"route_{_name}"] = declare(f"tlor_route_request_{_name}", H, [H])
 _f["route_day"] = declare("tlor_route_request_day", c_int32, [H])
@@ -74,6 +75,7 @@ class ScheduleRequest:
     params: dict
     weights: dict
     report: object
+    repeat_until: int
 
 
 @dataclass
@@ -181,6 +183,7 @@ def _schedule_request(r):
         Instance.borrow(_f["schedule_instance"](r), r), Fleet.borrow(_f["schedule_fleet"](r), r),
         State.borrow(_f["schedule_state"](r), r), _f["schedule_start_day"](r), _f["schedule_horizon"](r),
         _dict(_f["schedule_params"](r), r), _dict(_f["schedule_weights"](r), r), _report(_f["schedule_report"](r), r),
+        _f["schedule_repeat_until"](r),
     )
 
 

@@ -216,3 +216,27 @@ TEST_CASE("steps: improve calls nested routing") {
                                   no_params, "test_steps_improve", no_params, no_params, nullptr);
           }) == Status::unknown_method);
 }
+
+TEST_CASE("steps: schedule passes repeat_until to the method") {
+    tlor::Day seen = -1;
+    tlor::Registry::global().add_schedule({"test_repeat", "", {}, false}, [&](const tlor::ScheduleRequest& r) {
+        seen = r.repeat_until;
+        return tlor::Plan(r.start_day, r.horizon);
+    });
+    ScopedMethod scoped(tlor::Step::schedule, "test_repeat");
+    auto inst = tlor::test::small_instance();
+    auto fleet = tlor::test::small_fleet();
+    auto state = tlor::State::initial(6);
+    (void)tlor::schedule(inst, fleet, state, 0, 3, "test_repeat", no_params, no_params, nullptr);
+    CHECK(seen == 2);
+    (void)tlor::schedule(inst, fleet, state, 5, 4, "test_repeat", no_params, no_params, nullptr);
+    CHECK(seen == 6);
+    (void)tlor::schedule(inst, fleet, state, 0, 3, "test_repeat", no_params, no_params, nullptr, 6);
+    CHECK(seen == 6);
+    CHECK(status_of([&] {
+              (void)tlor::schedule(inst, fleet, state, 0, 3, "test_repeat", no_params, no_params, nullptr, 1);
+          }) == Status::invalid_argument);
+    CHECK(status_of([&] {
+              (void)tlor::schedule(inst, fleet, state, 0, 3, "test_repeat", no_params, no_params, nullptr, 7);
+          }) == Status::invalid_argument);
+}

@@ -152,3 +152,18 @@ def test_registration_errors():
         tlor.unregister_method("route", "py_absent")
     with pytest.raises(ValueError):
         tlor.ParamSpec("x", "float", 1.0)
+
+
+def test_schedule_request_repeat_until(inst, fleet):
+    seen = []
+
+    def record(req):
+        seen.append(req.repeat_until)
+        return tlor.Plan(req.start, req.horizon)
+
+    tlor.register_method("schedule", "py_repeat", record)
+    try:
+        tlor.schedule(inst, fleet, None, 0, 3, "py_repeat")
+        assert seen == [2]
+    finally:
+        tlor.unregister_method("schedule", "py_repeat")

@@ -35,6 +35,14 @@ A horizon that runs past the last day of the data is cut at the last day. The
 start state must belong to the start day (no collection recorded on or after
 it). The schedule method sees the predicted demand only.
 
+The request also carries `repeat_until`, the last day, included, the plan is
+repeated to. It is `start + horizon − 1` for a plain plan, which is what
+`schedule` passes when the caller gives none. A larger value tells the method
+that its plan is a pattern repeated up to that day, as the periodic driver
+does; a value before the plan's last day or past the last day of the data
+fails with `invalid_argument`. A method that does not repeat its plan ignores
+it.
+
 ### 1.2 `route`
 
 Builds the routes of one day for the given points. `route` knows nothing

@@ -160,7 +160,9 @@ of the requested days, empty routes of the requested day, or a copy of the
 solution to improve. The method fills or modifies it, and reads its inputs
 through the `tlor_<step>_request_*` accessors (instance, fleet, state, day,
 points and loads, params already checked and completed with their defaults,
-weights, report). The request and everything borrowed from it are valid only
+weights, report). A schedule method also reads its start day, its horizon and
+`tlor_schedule_request_repeat_until`, the last day its plan is repeated to
+(see [`schedule`](../steps/#11-schedule)). The request and everything borrowed from it are valid only
 during the call.
 
 ```c

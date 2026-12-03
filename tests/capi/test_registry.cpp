@@ -40,6 +40,11 @@ tlor_status point_three_every_day(const tlor_schedule_request* request, tlor_pla
     return TLOR_OK;
 }
 
+tlor_status record_repeat_until(const tlor_schedule_request* request, tlor_plan*, void* user_data) {
+    *static_cast<int32_t*>(user_data) = tlor_schedule_request_repeat_until(request);
+    return TLOR_OK;
+}
+
 std::vector<std::string> names(tlor_step step) {
     std::vector<std::string> out;
     for (size_t i = 0; i < tlor_method_count(step); ++i) {
@@ -195,4 +200,19 @@ TEST_CASE("capi: registration errors") {
     CHECK(tlor_unregister_method(TLOR_STEP_ROUTE, "nope") == TLOR_ERROR_UNKNOWN_METHOD);
     CHECK(tlor_register_route_method("test_c_null", "", nullptr, 0, nullptr, nullptr) == TLOR_ERROR_INVALID_ARGUMENT);
     CHECK(tlor_unregister_method(static_cast<tlor_step>(9), "x") == TLOR_ERROR_INVALID_ARGUMENT);
+}
+
+TEST_CASE("capi: schedule request repeat_until") {
+    int32_t seen = -1;
+    REQUIRE(tlor_register_schedule_method("test_c_repeat", "", nullptr, 0, record_repeat_until, &seen) == TLOR_OK);
+    tlor_instance* inst = small_instance_handle();
+    tlor_fleet* fleet = small_fleet_handle();
+    tlor_plan* plan = nullptr;
+    REQUIRE(tlor_schedule(inst, fleet, nullptr, 0, 3, "test_c_repeat", nullptr, nullptr, nullptr, &plan) == TLOR_OK);
+    CHECK(seen == 2);
+    CHECK(tlor_schedule_request_repeat_until(nullptr) == 0);
+    tlor_plan_destroy(plan);
+    tlor_unregister_method(TLOR_STEP_SCHEDULE, "test_c_repeat");
+    tlor_fleet_destroy(fleet);
+    tlor_instance_destroy(inst);
 }

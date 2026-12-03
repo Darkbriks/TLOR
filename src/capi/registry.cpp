@@ -178,6 +178,7 @@ const tlor_fleet* tlor_schedule_request_fleet(const tlor_schedule_request* r) { 
 const tlor_state* tlor_schedule_request_state(const tlor_schedule_request* r) { return r ? &r->state : nullptr; }
 int32_t tlor_schedule_request_start_day(const tlor_schedule_request* r) { return r ? r->request.start_day : 0; }
 int32_t tlor_schedule_request_horizon(const tlor_schedule_request* r) { return r ? r->request.horizon : 0; }
+int32_t tlor_schedule_request_repeat_until(const tlor_schedule_request* r) { return r ? r->request.repeat_until : 0; }
 const tlor_params* tlor_schedule_request_params(const tlor_schedule_request* r) { return r ? &r->common.params : nullptr; }
 const tlor_params* tlor_schedule_request_weights(const tlor_schedule_request* r) { return r ? &r->common.weights : nullptr; }
 tlor_report* tlor_schedule_request_report(const tlor_schedule_request* r) { return r ? r->common.report : nullptr; }

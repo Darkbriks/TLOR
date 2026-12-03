@@ -67,6 +67,8 @@ struct ScheduleRequest {
     const State& start_state;
     Day start_day;
     std::int32_t horizon;
+    /** @brief Last day, included, the plan is repeated to; start_day + horizon - 1 for a plain plan. */
+    Day repeat_until;
     const Params& params;
     const Params& weights;
     Report* report;

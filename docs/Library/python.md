@@ -264,13 +264,15 @@ ends.
 
 | Step | `fn` receives | `fn` returns |
 | --- | --- | --- |
-| `"schedule"` | `ScheduleRequest(instance, fleet, state, start, horizon, params, weights, report)` | a `Plan(start, horizon)` |
+| `"schedule"` | `ScheduleRequest(instance, fleet, state, start, horizon, params, weights, report, repeat_until)` | a `Plan(start, horizon)` |
 | `"route"` | `RouteRequest(instance, fleet, day, points, loads_kg, params, weights, report)` | a `DayRoutes(day)` |
 | `"improve"` | `ImproveRequest(instance, fleet, state, solution, route_method, route_params, params, weights, report)` | a `Solution` over the same days as `solution` |
 
 `params` and `weights` are dicts, `points` an `int32` array and `loads_kg` a
 `float64` array of the same length, `report` a `tlor.Report` or `None`.
-`horizon` is already cut at the last day of the data.
+`horizon` is already cut at the last day of the data. `repeat_until` is the
+last day the plan is repeated to: `start + horizon - 1` unless the periodic
+driver asks for a repeated pattern (see [`schedule`](../steps/#11-schedule)).
 
 ### 8.1 A route method
 
