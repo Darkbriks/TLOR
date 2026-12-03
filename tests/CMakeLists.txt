@@ -134,6 +134,30 @@ tlor_app_exit_test(config-not-object 2 "expects a JSON object" --config ${TLOR_A
 tlor_app_exit_test(config-not-json 2 "invalid JSON" --config ${TLOR_APP_CONFIG}/not-json.json)
 tlor_app_exit_test(config-missing-file 1 "cannot open" --config ${TLOR_APP_CONFIG}/nowhere.json)
 
+set(TLOR_APP_PERIODIC --tables ${TLOR_APP_FIXTURE} --maps ${TLOR_APP_FIXTURE}
+        --service-time ${TLOR_APP_FIXTURE}/service_time.csv --trucks 1 --truck-capacity-kg 1000
+        --truck-max-work-s 28800 --period 2)
+add_test(NAME app.periodic COMMAND $<TARGET_FILE:tlor_app> ${TLOR_APP_PERIODIC} --out ${TLOR_APP_OUT}-periodic)
+set_tests_properties(app.periodic PROPERTIES PASS_REGULAR_EXPRESSION "distance_m [0-9]")
+tlor_app_exit_test(period-horizon 2 "--period cannot be used with --horizon" ${TLOR_APP_REQUIRED} --period 2 --horizon 2)
+tlor_app_exit_test(period-improve 2 "--period cannot be used with --improve" ${TLOR_APP_REQUIRED} --period 2
+        --improve shift_day)
+tlor_app_exit_test(period-range 1 "period" ${TLOR_APP_REQUIRED} --period 4)
+
+set(TLOR_APP_PERIODIC_OPTIONS ${TLOR_APP_PERIODIC} --param schedule.threshold=0.5
+        --out ${TLOR_APP_OUT}-periodic-cli --report ${TLOR_APP_OUT}-periodic-cli/report.json)
+tlor_app_config(periodic [=[{
+    "tables": "@TLOR_APP_FIXTURE@", "maps": "@TLOR_APP_FIXTURE@",
+    "service-time": "@TLOR_APP_FIXTURE@/service_time.csv", "out": "@TLOR_APP_OUT@-periodic-json",
+    "trucks": 1, "truck-capacity-kg": 1000, "truck-max-work-s": 28800, "period": 2,
+    "param": {"schedule": {"threshold": 0.5}}, "report": "@TLOR_APP_OUT@-periodic-json/report.json"
+}]=])
+list(JOIN TLOR_APP_PERIODIC_OPTIONS "," TLOR_APP_PERIODIC_ARGS)
+add_test(NAME app.config-periodic-parity COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:tlor_app>
+        "-DARGS=${TLOR_APP_PERIODIC_ARGS}" -DCONFIG=${TLOR_APP_CONFIG}/periodic.json
+        -DCLI_OUT=${TLOR_APP_OUT}-periodic-cli -DCONFIG_OUT=${TLOR_APP_OUT}-periodic-json
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/app/config_parity.cmake)
+
 add_test(NAME tools.greedy_bound COMMAND $<TARGET_FILE:greedy_bound>)
 set_tests_properties(tools.greedy_bound PROPERTIES WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         PASS_REGULAR_EXPRESSION "Number of tours: 14\nTotal distance: 934.4 km")

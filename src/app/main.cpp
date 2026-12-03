@@ -37,10 +37,11 @@ constexpr std::string_view usage =
     "            [--service-time FILE] [--first D] [--last D] [--horizon H] [--step K]\n"
     "            [--schedule NAME] [--route NAME] [--improve NAME]\n"
     "            [--param schedule|route|improve|evaluation.NAME=VALUE]... [--weight NAME=VALUE]...\n"
-    "            [--weekends-off] [--report FILE] [--check-each-step]\n"
+    "            [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
     "   or: TLOR --config FILE\n"
-    "D is a day index or a YYYY-MM-DD date. The --config FILE is a JSON object holding the same options,\n"
-    "named without their leading --; every other argument is then ignored.\n";
+    "D is a day index or a YYYY-MM-DD date. --period N repeats an N-day pattern over [first, last]; it excludes\n"
+    "--horizon, --step, --improve and --check-each-step. The --config FILE is a JSON object holding the same\n"
+    "options, named without their leading --; every other argument is then ignored.\n";
 
 class UsageError : public std::runtime_error {
 public:
@@ -60,6 +61,7 @@ struct Options {
     std::optional<std::string> last;
     std::int32_t horizon = 7;
     std::int32_t step = 1;
+    std::optional<std::int32_t> period;
     tlor::MethodChoice schedule{"threshold", {}};
     tlor::MethodChoice route{"nearest_neighbour", {}};
     std::optional<tlor::MethodChoice> improve;
@@ -165,6 +167,8 @@ Options parse(std::span<const std::string> args) {
             o.horizon = integer_of(option, value());
         } else if (option == "--step") {
             o.step = integer_of(option, value());
+        } else if (option == "--period") {
+            o.period = integer_of(option, value());
         } else if (option == "--schedule") {
             o.schedule.name = value();
         } else if (option == "--route") {
@@ -187,6 +191,16 @@ Options parse(std::span<const std::string> args) {
     for (const auto* required : {"--tables", "--maps", "--out", "--trucks", "--truck-capacity-kg", "--truck-max-work-s"}) {
         if (!seen.contains(required)) {
             throw UsageError(std::string(required) + " is required");
+        }
+    }
+    if (o.period) {
+        for (const auto* excluded : {"--horizon", "--step", "--improve", "--check-each-step"}) {
+            if (seen.contains(excluded)) {
+                throw UsageError(std::string("--period cannot be used with ") + excluded);
+            }
+        }
+        if (!seen.contains("--schedule")) {
+            o.schedule.name = "frequency";
         }
     }
     if (o.improve) {
@@ -319,14 +333,29 @@ std::optional<std::filesystem::path> config_of(std::span<char*> args) {
     return std::filesystem::path(*std::next(config));
 }
 
-int run(std::span<const std::string> args, const std::optional<std::filesystem::path>& config) {
-    const Options o = parse(args);
-    auto loaded = tlor::load_instance({o.tables, o.maps, o.service_time, true});
-    const tlor::Instance& instance = loaded.instance;
-    const tlor::Fleet fleet = fleet_of(o, instance, loaded.first_date);
+struct Outcome {
+    tlor::Solution solution;
+    tlor::Evaluation evaluation;
+    std::vector<tlor::Violation> violations;
+};
+
+Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Fleet& fleet, const tlor::State& initial,
+              tlor::Day first, tlor::Day last, tlor::Report* report) {
+    if (o.period) {
+        tlor::PeriodicOptions options;
+        options.first_day = first;
+        options.last_day = last;
+        options.period = *o.period;
+        options.schedule = o.schedule;
+        options.route = o.route;
+        options.weights = o.weights;
+        options.evaluation = o.evaluation;
+        auto result = tlor::run_periodic(instance, fleet, initial, options, nullptr, report);
+        return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
+    }
     tlor::RollingOptions options;
-    options.first_day = o.first ? day_of("--first", *o.first, loaded.first_date) : 0;
-    options.last_day = o.last ? day_of("--last", *o.last, loaded.first_date) : instance.day_count() - 1;
+    options.first_day = first;
+    options.last_day = last;
     options.horizon = o.horizon;
     options.step = o.step;
     options.schedule = o.schedule;
@@ -335,6 +364,17 @@ int run(std::span<const std::string> args, const std::optional<std::filesystem::
     options.weights = o.weights;
     options.evaluation = o.evaluation;
     options.check_each_step = o.check_each_step;
+    auto result = tlor::run_rolling(instance, fleet, initial, options, nullptr, report);
+    return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
+}
+
+int run(std::span<const std::string> args, const std::optional<std::filesystem::path>& config) {
+    const Options o = parse(args);
+    auto loaded = tlor::load_instance({o.tables, o.maps, o.service_time, true});
+    const tlor::Instance& instance = loaded.instance;
+    const tlor::Fleet fleet = fleet_of(o, instance, loaded.first_date);
+    const tlor::Day first = o.first ? day_of("--first", *o.first, loaded.first_date) : 0;
+    const tlor::Day last = o.last ? day_of("--last", *o.last, loaded.first_date) : instance.day_count() - 1;
 
     std::optional<tlor::Report> report;
     if (!o.report.empty()) {
@@ -346,7 +386,7 @@ int run(std::span<const std::string> args, const std::optional<std::filesystem::
         }
     }
     const tlor::State initial = tlor::State::initial(instance.node_count());
-    const auto result = tlor::run_rolling(instance, fleet, initial, options, nullptr, report ? &*report : nullptr);
+    const Outcome result = solve(o, instance, fleet, initial, first, last, report ? &*report : nullptr);
     tlor::write_solution(o.out, instance, initial, result.solution, instance.demand(), loaded.first_date);
     if (report) {
         report->write_json(o.report);
