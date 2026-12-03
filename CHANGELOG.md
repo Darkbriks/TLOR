@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.3](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.2...tlor-library-v0.1.3) (2026-12-03)
+
+
+### Features
+
+* add support for JSON configuration file in command line options ([#19](https://github.com/Darkbriks/TLOR/issues/19)) ([bec3b07](https://github.com/Darkbriks/TLOR/commit/bec3b071c81e3e877ad8b3fc91915fd212a123a5))
+* periodic schedule ([#21](https://github.com/Darkbriks/TLOR/issues/21)) ([3be12fa](https://github.com/Darkbriks/TLOR/commit/3be12fa17347675bdd6384c189ffca3d5d04c772))
+
+
+### Bug Fixes
+
+* add missing file required for json tests ([633344e](https://github.com/Darkbriks/TLOR/commit/633344e89c6d54392cf13f903662a6ddf9d8f824))
+
 ## [0.1.2](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.1...tlor-library-v0.1.2) (2026-12-02)
 
 
