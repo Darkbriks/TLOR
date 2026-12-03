@@ -50,7 +50,7 @@ call made **by this thread**; `tlor_status_name(status)` returns
 - Every object is an opaque handle: `tlor_instance`, `tlor_fleet`,
   `tlor_state`, `tlor_params`, `tlor_plan`, `tlor_day_routes`,
   `tlor_solution`, `tlor_report`, and the results `tlor_evaluation`,
-  `tlor_violations`, `tlor_rolling_result`.
+  `tlor_violations`, `tlor_rolling_result`, `tlor_periodic_result`.
 - A function that creates an object writes it to its last argument, a
   `tlor_x **out`; you free it with `tlor_x_destroy`, which accepts NULL.
   Set the pointer to NULL before the call: on failure no object is created.
@@ -140,6 +140,29 @@ The other steps follow the same pattern: `tlor_schedule`, `tlor_route`,
 `tlor_improve`, `tlor_simulate`, `tlor_evaluate`, `tlor_check`, with the
 arguments of their [Python counterparts](../python/#4-the-steps).
 
+The [periodic driver](../steps/#4-the-periodic-driver) takes a
+`tlor_periodic_options` (`first_day`, `last_day`, `period`, the schedule and
+route methods with their params, `weights`, `evaluation_params`) and gives a
+`tlor_periodic_result`. Its accessors borrow from it like the rolling ones:
+`tlor_periodic_result_pattern` (the `period` days from `first_day`, routed),
+`tlor_periodic_result_solution` (the pattern repeated until `last_day`),
+`tlor_periodic_result_evaluation`, `tlor_periodic_result_violations` and
+`tlor_periodic_result_end_state`.
+
+```c
+tlor_periodic_options periodic = {0};
+periodic.first_day = 0;
+periodic.last_day = tlor_instance_day_count(inst) - 1;
+periodic.period = 7;
+periodic.schedule_method = "frequency";
+periodic.route_method = "nearest_neighbour";
+tlor_periodic_result *repeated = NULL;
+if (tlor_run_periodic(inst, fleet, NULL, &periodic, NULL, NULL, &repeated) != TLOR_OK) {
+    return fail("periodic");
+}
+tlor_periodic_result_destroy(repeated);
+```
+
 ## 6. Methods written in C
 
 A method written in C (or in any language that can hand out a C function
@@ -160,7 +183,9 @@ of the requested days, empty routes of the requested day, or a copy of the
 solution to improve. The method fills or modifies it, and reads its inputs
 through the `tlor_<step>_request_*` accessors (instance, fleet, state, day,
 points and loads, params already checked and completed with their defaults,
-weights, report). The request and everything borrowed from it are valid only
+weights, report). A schedule method also reads its start day, its horizon and
+`tlor_schedule_request_repeat_until`, the last day its plan is repeated to
+(see [`schedule`](../steps/#11-schedule)). The request and everything borrowed from it are valid only
 during the call.
 
 ```c

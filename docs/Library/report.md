@@ -37,14 +37,14 @@ times slower.
 
 ## 2. What it records
 
-- **Calls.** Each call you make (a step, or `run_rolling`) is one record: the
+- **Calls.** Each call you make (a step, `run_rolling` or `run_periodic`) is one record: the
   step, the method, the parameters with their defaults filled in, the seed
   when the method has one, the size of the instance, the status, the wall
   time, and, for calls that produce a solution, its indicators.
 - **Phases.** Inside a call, time is split into named phases, nested, and
   aggregated by path: a phase entered 63 times appears once with
   `count: 63` and the total, smallest and largest time. Calls made by the
-  library inside your call (the steps inside `run_rolling`, the routing
+  library inside your call (the steps inside a driver, the routing
   inside `improve`) appear as phases named `call:<step>/<method>`.
 - **Counters.** Named integers attached to the current phase, for things
   counted in loops: moves tried, candidates examined. `run_rolling` with
@@ -55,10 +55,12 @@ The phases of the built-in pieces:
 | Where | Phases and counters |
 | --- | --- |
 | `run_rolling` | `schedule`, `route`, `improve` (when given), `simulate`, `check`, `evaluate` |
+| `run_periodic` | `schedule`, `tile_plan`, `loads`, `route`, `tile_routes`, `check`, `evaluate`, `simulate` |
 | `threshold` | `due_days`, counter `collections` |
 | `nearest_neighbour` | `construction`, counter `candidates_evaluated` |
 | `shift_day` | `initial_routing`, `search` with counters `moves_evaluated` and `moves_accepted` |
 | `insert_nearby` | `initial_routing`, `insertion` with counter `points_added` |
+| `frequency` | `gaps` with counter `unservable_points`, `assign` with counter `collections` |
 
 ## 3. Adding phases to a method
 
@@ -150,7 +152,7 @@ window planned again; the indicator (1099) counts those finally kept.
 | --- | --- |
 | `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line` and `first_date`, and `config` when run with `--config` (then `command_line` is the command line the file stands for). |
 | `phases`, `counters` (top level) | Phases and counters opened outside any call. |
-| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`) and method. For `rolling`, the methods joined with `+`, and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, and `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present. |
+| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`, `periodic`) and method. For `rolling` and `periodic`, the methods joined with `+`, the run's own settings (`first_day`, `last_day`, then `horizon`, `step` and `check_each_step`, or `period`), and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, and `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present. |
 | `calls[].seed` | The `seed` parameter when the method has one, else `null`. |
 | `calls[].status` | `ok`, or the error name when the call failed. |
 | `calls[].wall_ns` | Duration of the whole call. |

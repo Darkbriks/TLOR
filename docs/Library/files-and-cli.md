@@ -54,7 +54,8 @@ a `.` for decimals.
 ## 3. The `TLOR` program
 
 `TLOR` loads the data, runs the [rolling driver](../steps/#3-the-rolling-driver),
-writes the solution, and prints the indicators:
+or the [periodic driver](../steps/#4-the-periodic-driver) when `--period` is
+given, writes the solution, and prints the indicators:
 
 ```bash frame="terminal"
 ./build/linux-release/bin/TLOR --tables data/tables --maps "Maps/offline map/data" \
@@ -85,6 +86,7 @@ writes the solution, and prints the indicators:
 | `--weekends-off` | | No truck works on Saturdays and Sundays, from the dates of the data. |
 | `--report FILE` | | Write the time report there. |
 | `--check-each-step` | | Check each window's decisions as they are made, and count the violations in the report. |
+| `--period N` | | Run the periodic driver instead: plan a pattern of `N` days from `--first` and repeat it until `--last`. Excludes `--horizon`, `--step`, `--improve` and `--check-each-step`; the schedule method is then `frequency` unless `--schedule` is given. With `--weekends-off`, `N` must be a multiple of 7. |
 | `--config FILE` | | Read all the options from a JSON file instead (see [3.2](#32-options-from-a-json-file)). |
 | `--help`, `-h` | | Print the usage. |
 
@@ -98,6 +100,14 @@ the containers start empty that day (see
 
 Every truck has the same capacity and work time from the command line; for a
 mixed fleet or other non-working days, use Python or C++.
+
+A weekly pattern, collected on working days only:
+
+```bash frame="terminal"
+./build/linux-release/bin/TLOR --tables data/tables --maps "Maps/offline map/data" \
+    --out local/runs/weekly --trucks 6 --truck-capacity-kg 8000 --truck-max-work-s 28800 \
+    --weekends-off --period 7
+```
 
 ### 3.2 Options from a JSON file
 
@@ -132,7 +142,8 @@ stands for and reads that:
 
 - a single-valued option takes a string, a number or a boolean, read as the
   same text on the command line: `"trucks": 6` is `--trucks 6`, and
-  `"trucks": 6.5` is refused like `--trucks 6.5`;
+  `"trucks": 6.5` is refused like `--trucks 6.5`; `"period": 7` runs the
+  periodic driver like `--period 7`;
 - `param` holds one object per step (`schedule`, `route`, `improve`,
   `evaluation`), mapping a name to its value, and `weight` maps an indicator
   to its weight. `"param": {"route": {"criterion": "duration"}}` is

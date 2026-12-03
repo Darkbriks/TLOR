@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._lib import RollingOptions, Violation as _Violation, lib, text
+from ._lib import PeriodicOptions, RollingOptions, Violation as _Violation, lib, text
 from .errors import InvalidArgument, check_status
 from .model import (DayRoutes, Handle, Params, Plan, Solution, State, as_doubles, create, handle_of, params_handle,
                     pointer)
@@ -61,6 +61,19 @@ class RollingResult:
 
 class _RollingHandle(Handle):
     _destroy = "tlor_rolling_result_destroy"
+
+
+@dataclass
+class PeriodicResult:
+    pattern: Solution
+    solution: Solution
+    evaluation: Evaluation
+    violations: list
+    end_state: State
+
+
+class _PeriodicHandle(Handle):
+    _destroy = "tlor_periodic_result_destroy"
 
 
 class _ViolationsHandle(Handle):
@@ -170,4 +183,27 @@ def run_rolling(instance, fleet, state=None, *, first, last, horizon, step, sche
         evaluation=Evaluation.borrow(lib.tlor_rolling_result_evaluation(h), owner)._load(),
         violations=_violations(lib.tlor_rolling_result_violations(h)),
         end_state=State.copy_of(lib.tlor_rolling_result_end_state(h)),
+    )
+
+
+def run_periodic(instance, fleet, state=None, *, first, last, period, schedule, route, weights=None, evaluation=None,
+                 realized_demand_kg=None, report=None):
+    schedule_name, schedule_params = _choice(schedule, "schedule")
+    route_name, route_params = _choice(route, "route")
+    w, e = params_handle(weights), params_handle(evaluation)
+    options = PeriodicOptions(
+        int(first), int(last), int(period),
+        text(schedule_name), handle_of(schedule_params), text(route_name), handle_of(route_params),
+        handle_of(w), handle_of(e),
+    )
+    realized = _demand(instance, realized_demand_kg, "realized_demand_kg")
+    owner = _PeriodicHandle.own(create(lib.tlor_run_periodic, instance._handle, fleet._handle, handle_of(state),
+                                       byref(options), _demand_pointer(realized), handle_of(report)))
+    h = owner._handle
+    return PeriodicResult(
+        pattern=Solution.copy_of(lib.tlor_periodic_result_pattern(h)),
+        solution=Solution.copy_of(lib.tlor_periodic_result_solution(h)),
+        evaluation=Evaluation.borrow(lib.tlor_periodic_result_evaluation(h), owner)._load(),
+        violations=_violations(lib.tlor_periodic_result_violations(h)),
+        end_state=State.copy_of(lib.tlor_periodic_result_end_state(h)),
     )

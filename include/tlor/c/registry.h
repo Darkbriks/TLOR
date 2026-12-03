@@ -61,6 +61,8 @@ TLOR_API const tlor_state *tlor_schedule_request_state(const tlor_schedule_reque
 TLOR_API int32_t tlor_schedule_request_start_day(const tlor_schedule_request *request);
 /** @brief Number of days to plan. */
 TLOR_API int32_t tlor_schedule_request_horizon(const tlor_schedule_request *request);
+/** @brief Last day, included, the plan is repeated to; start day + horizon - 1 for a plain plan. */
+TLOR_API int32_t tlor_schedule_request_repeat_until(const tlor_schedule_request *request);
 /** @brief Validated parameters of a schedule request. */
 TLOR_API const tlor_params *tlor_schedule_request_params(const tlor_schedule_request *request);
 /** @brief Objective weights of a schedule request. */

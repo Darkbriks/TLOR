@@ -231,4 +231,56 @@ const tlor_state* tlor_rolling_result_end_state(const tlor_rolling_result* resul
     return result == nullptr ? nullptr : &result->end_state;
 }
 
+tlor_status tlor_run_periodic(const tlor_instance* instance, const tlor_fleet* fleet, const tlor_state* initial,
+                              const tlor_periodic_options* options, const double* realized_demand_kg,
+                              tlor_report* report, tlor_periodic_result** out) {
+    return guard([&] {
+        need(out, "output pointer") = nullptr;
+        const auto& inst = *need(instance, "instance").value;
+        const auto& o = need(options, "options");
+        tlor::PeriodicOptions periodic;
+        periodic.first_day = o.first_day;
+        periodic.last_day = o.last_day;
+        periodic.period = o.period;
+        periodic.schedule = {need_text(o.schedule_method, "schedule_method"), params_or_empty(o.schedule_params)};
+        periodic.route = {need_text(o.route_method, "route_method"), params_or_empty(o.route_params)};
+        periodic.weights = params_or_empty(o.weights);
+        periodic.evaluation = params_or_empty(o.evaluation_params);
+        const auto demand = demand_of(inst, realized_demand_kg);
+        auto result = std::make_shared<tlor::PeriodicResult>(tlor::run_periodic(
+            inst, *need(fleet, "fleet").value, state_or_initial(initial, inst), periodic, demand ? &*demand : nullptr,
+            report_of(report)));
+        *out = new tlor_periodic_result{
+            result,
+            tlor_solution{std::shared_ptr<tlor::Solution>(result, &result->pattern), nullptr, {}},
+            tlor_solution{std::shared_ptr<tlor::Solution>(result, &result->solution), nullptr, {}},
+            tlor::capi::evaluation_handle(std::shared_ptr<tlor::Evaluation>(result, &result->evaluation)),
+            tlor_violations{std::shared_ptr<std::vector<tlor::Violation>>(result, &result->violations)},
+            tlor_state{std::shared_ptr<tlor::State>(result, &result->end_state)},
+        };
+    });
+}
+
+void tlor_periodic_result_destroy(tlor_periodic_result* result) { delete result; }
+
+const tlor_solution* tlor_periodic_result_pattern(const tlor_periodic_result* result) {
+    return result == nullptr ? nullptr : &result->pattern;
+}
+
+const tlor_solution* tlor_periodic_result_solution(const tlor_periodic_result* result) {
+    return result == nullptr ? nullptr : &result->solution;
+}
+
+const tlor_evaluation* tlor_periodic_result_evaluation(const tlor_periodic_result* result) {
+    return result == nullptr ? nullptr : &result->evaluation;
+}
+
+const tlor_violations* tlor_periodic_result_violations(const tlor_periodic_result* result) {
+    return result == nullptr ? nullptr : &result->violations;
+}
+
+const tlor_state* tlor_periodic_result_end_state(const tlor_periodic_result* result) {
+    return result == nullptr ? nullptr : &result->end_state;
+}
+
 }

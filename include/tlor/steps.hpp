@@ -9,14 +9,21 @@
 
 #include <tlor/registry.hpp>
 
+#include <optional>
 #include <span>
 #include <string_view>
 
 namespace tlor {
 
-/** @brief Plans start_day to start_day + horizon - 1, the horizon being cut at the last day of the data. */
+/**
+ * @brief Plans start_day to start_day + horizon - 1, the horizon being cut at the last day of the data.
+ *
+ * repeat_until is the last day, included, the plan is repeated to: start_day + horizon - 1 when absent. Throws
+ * Status::invalid_argument when it is before that day or past the last day of the data.
+ */
 Plan schedule(const Instance& instance, const Fleet& fleet, const State& start, Day start_day, std::int32_t horizon,
-              std::string_view method, const Params& params, const Params& weights, Report* report);
+              std::string_view method, const Params& params, const Params& weights, Report* report,
+              std::optional<Day> repeat_until = std::nullopt);
 
 /** @brief Routes the given active points of one day, loads_kg[i] being the mass to collect at points[i]. */
 DayRoutes route(const Instance& instance, const Fleet& fleet, Day day, std::span<const Node> points,

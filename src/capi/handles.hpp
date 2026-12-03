@@ -80,6 +80,15 @@ struct tlor_rolling_result {
     tlor_state end_state;
 };
 
+struct tlor_periodic_result {
+    std::shared_ptr<tlor::PeriodicResult> value;
+    tlor_solution pattern;
+    tlor_solution solution;
+    tlor_evaluation evaluation;
+    tlor_violations violations;
+    tlor_state end_state;
+};
+
 namespace tlor::capi {
 
 void set_last_error(const std::string& message);

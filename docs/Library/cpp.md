@@ -20,7 +20,7 @@ from C and from the `TLOR` program. The C++ interface lives in
 | `tlor/params.hpp` | `Params`, a map from names to `std::int64_t`, `double`, `bool` or `std::string` |
 | `tlor/steps.hpp` | `schedule`, `route`, `improve` |
 | `tlor/simulate.hpp`, `evaluate.hpp`, `check.hpp` | `simulate` and `day_loads`, `evaluate` and `objective`, `check` |
-| `tlor/pipeline.hpp` | `RollingOptions`, `run_rolling` |
+| `tlor/pipeline.hpp` | `RollingOptions`, `run_rolling`, `PeriodicOptions`, `PeriodicResult`, `run_periodic` |
 | `tlor/registry.hpp` | `Registry`, `MethodInfo`, `ParamSpec`, the request structs |
 | `tlor/report.hpp` | `Report`, the `Phase` guard and `count` |
 | `tlor/random.hpp` | `Random`, the platform-independent generator |
@@ -176,12 +176,15 @@ in_order` on the command line.
 
 | Request | Fields |
 | --- | --- |
-| `ScheduleRequest` | `instance`, `fleet`, `start_state`, `start_day`, `horizon`, `params`, `weights`, `report` |
+| `ScheduleRequest` | `instance`, `fleet`, `start_state`, `start_day`, `horizon`, `repeat_until`, `params`, `weights`, `report` |
 | `RouteRequest` | `instance`, `fleet`, `day`, `points`, `loads_kg`, `params`, `weights`, `report` |
 | `ImproveRequest` | `instance`, `fleet`, `start_state`, `solution`, `route_method`, `route_params`, `params`, `weights`, `report` |
 
 - `params` is already checked and complete: `get_int`, `get_double`,
   `get_bool` and `get_string` never miss a declared parameter.
+- `repeat_until` is the last day the plan is repeated to:
+  `start_day + horizon - 1` for a plain plan, later when the periodic driver
+  asks for a pattern (see [`schedule`](../steps/#11-schedule)).
 - `report` may be null. `Phase phase(request.report, "name");` times the
   enclosing block and does nothing when the report is null; so does
   `count(request.report, "name", n)`. Use phases for a few coarse sections,

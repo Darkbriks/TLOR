@@ -181,6 +181,9 @@ violations = tlor.check(instance, fleet, state, solution, demand_kg=None)
 result = tlor.run_rolling(instance, fleet, state=None, *, first, last, horizon, step, schedule, route,
                           improve=None, weights=None, evaluation=None, check_each_step=False,
                           realized_demand_kg=None, report=None)
+
+result = tlor.run_periodic(instance, fleet, state=None, *, first, last, period, schedule, route,
+                           weights=None, evaluation=None, realized_demand_kg=None, report=None)
 ```
 
 - `route` takes the points as a sequence of node indices and `loads_kg` as the
@@ -198,6 +201,11 @@ result = tlor.run_rolling(instance, fleet, state=None, *, first, last, horizon, 
   `violations` and `end_state`. `schedule`, `route` and `improve` are each a
   method name or a `(name, params)` pair; `evaluation` is the evaluation
   params dict.
+- `run_periodic` returns a `PeriodicResult` with `pattern` (the `period` days
+  from `first`, routed), `solution` (the pattern repeated until `last`),
+  `evaluation`, `violations` and `end_state`. It takes no improve method, and
+  the fleet must repeat with the period (see
+  [the periodic driver](../steps/#4-the-periodic-driver)).
 - `tlor.indicator_names()` returns the 14 indicator names in a fixed order.
 
 ## 5. Methods
@@ -264,13 +272,15 @@ ends.
 
 | Step | `fn` receives | `fn` returns |
 | --- | --- | --- |
-| `"schedule"` | `ScheduleRequest(instance, fleet, state, start, horizon, params, weights, report)` | a `Plan(start, horizon)` |
+| `"schedule"` | `ScheduleRequest(instance, fleet, state, start, horizon, params, weights, report, repeat_until)` | a `Plan(start, horizon)` |
 | `"route"` | `RouteRequest(instance, fleet, day, points, loads_kg, params, weights, report)` | a `DayRoutes(day)` |
 | `"improve"` | `ImproveRequest(instance, fleet, state, solution, route_method, route_params, params, weights, report)` | a `Solution` over the same days as `solution` |
 
 `params` and `weights` are dicts, `points` an `int32` array and `loads_kg` a
 `float64` array of the same length, `report` a `tlor.Report` or `None`.
-`horizon` is already cut at the last day of the data.
+`horizon` is already cut at the last day of the data. `repeat_until` is the
+last day the plan is repeated to: `start + horizon - 1` unless the periodic
+driver asks for a repeated pattern (see [`schedule`](../steps/#11-schedule)).
 
 ### 8.1 A route method
 

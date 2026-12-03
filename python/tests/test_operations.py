@@ -88,6 +88,20 @@ def test_run_rolling(inst, fleet):
     assert {v.kind for v in stressed.violations} <= {"overflow", "capacity"}
 
 
+def test_run_periodic(inst):
+    fleet = tlor.Fleet([150.0, 150.0], [3600.0, 3600.0], 7)
+    result = tlor.run_periodic(inst, fleet, first=0, last=6, period=4, schedule="frequency",
+                               route=("nearest_neighbour", {}))
+    pattern = result.pattern.plan.days()
+    assert pattern == {0: [0, 3], 1: [2, 3], 2: [0, 3], 3: [1, 3]}
+    days = result.solution.plan.days()
+    assert all(days.get(d, []) == pattern[d % 4] for d in range(7))
+    assert result.violations == []
+    assert result.end_state.last_collection[3] == 6
+    with pytest.raises(tlor.InvalidArgument):
+        tlor.run_periodic(inst, fleet, first=0, last=6, period=8, schedule="frequency", route="nearest_neighbour")
+
+
 def test_report_file(inst, fleet, tmp_path):
     path = tmp_path / "r.json"
     with tlor.Report(path, experiment="t") as rep:

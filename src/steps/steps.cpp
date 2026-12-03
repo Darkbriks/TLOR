@@ -64,13 +64,20 @@ auto call(Report* report, CallInfo info, Run run, Measure measure) {
 }
 
 Plan schedule(const Instance& instance, const Fleet& fleet, const State& start, Day start_day, std::int32_t horizon,
-              std::string_view method, const Params& params, const Params& weights, Report* report) {
+              std::string_view method, const Params& params, const Params& weights, Report* report,
+              std::optional<Day> repeat_until) {
     check_common(instance, fleet, weights);
     check_day(instance, start_day);
     if (horizon < 1) {
         invalid("the horizon must be at least one day");
     }
     horizon = std::min(horizon, instance.day_count() - start_day);
+    const Day plan_end = start_day + horizon - 1;
+    const Day until = repeat_until.value_or(plan_end);
+    if (until < plan_end || until >= instance.day_count()) {
+        invalid("repeat_until " + std::to_string(until) + " is outside [" + std::to_string(plan_end) + ", " +
+                std::to_string(instance.day_count() - 1) + "]");
+    }
     validate_state(start, instance.node_count(), start_day);
     const Registry& registry = Registry::global();
     const MethodInfo& info = registry.info(Step::schedule, method);
@@ -79,7 +86,7 @@ Plan schedule(const Instance& instance, const Fleet& fleet, const State& start, 
     return call(
         report, CallInfo{"schedule", info.name, validated, size_of(instance, fleet)},
         [&] {
-            Plan plan = fn(ScheduleRequest{instance, fleet, start, start_day, horizon, validated, weights, report});
+            Plan plan = fn(ScheduleRequest{instance, fleet, start, start_day, horizon, until, validated, weights, report});
             if (plan.start() != start_day || plan.horizon() != horizon) {
                 bad_output("schedule", method, "returned a plan of another range");
             }
