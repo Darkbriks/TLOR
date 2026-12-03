@@ -1,18 +1,19 @@
 ---
 title: Built-in methods
-description: The methods shipped with the library, threshold, nearest_neighbour, greedy, shift_day and insert_nearby, their exact rules and their parameters.
+description: The methods shipped with the library, threshold, nearest_neighbour, greedy, shift_day, insert_nearby and frequency, their exact rules and their parameters.
 sidebar:
   order: 4
 ---
 
 The library ships one reference method per step, plus a second route
-method, `greedy`, and a second improve method, `insert_nearby`. Together they give a complete, checkable solution on the
+method, `greedy`, a second improve method, `insert_nearby`, and `frequency`,
+a schedule method for the periodic driver. Together they give a complete, checkable solution on the
 real data, serve as the baseline other methods are compared with, and show
 how a method is written. The owners of the schedule, routing and improvement
 roles take them over: tune them, replace them, or add better methods next to
 them.
 
-All five are deterministic: the same inputs and parameters give the same
+All six are deterministic: the same inputs and parameters give the same
 result, and ties are broken by the smaller node index.
 
 To list the methods of a step and their parameters at run time, including
@@ -207,7 +208,53 @@ build:
 Report phases and counter: `initial_routing`, then `insertion` with
 `points_added`.
 
-## 6. Choosing parameters
+## 6. `frequency` (schedule)
+
+Builds a pattern of `horizon` days in which every point has fixed collection
+days, for the [periodic driver](../steps/#4-the-periodic-driver), which
+repeats it up to the request's `repeat_until`. Its cost is a first upper
+bound for repeated plans: it sizes each point on its worst window of demand
+and ignores where the points are.
+
+| Parameter | Type | Default | Bounds | Meaning |
+| --- | --- | --- | --- | --- |
+| `threshold` | double | `0.85` | `(0, 1]` | Fill rate a point must not exceed. |
+| `use_point_threshold` | bool | `true` | | Use the instance's `threshold` attribute for the points where it is set, instead of the parameter. |
+
+With `s` the start day, `P` the horizon and `u` the request's
+`repeat_until`:
+
+1. The **working days** are the days of `[s, s + P)` with at least one truck.
+   Gaps are counted around the pattern: a point collected on day `a`, then
+   next on day `b`, gathers the demand of `b − a` days; after the last visit
+   of the pattern comes the first visit of the next repetition.
+2. A point's **longest gap** `g` is the largest number of days such that
+   every window of `g` consecutive days of `[s, u]` holds at most
+   `threshold × capacity_kg` of predicted demand. When the point's
+   `max_days` attribute is set, `g` is at most its integer part.
+3. For each working day as a first visit, the method jumps each time to the
+   **latest working day at most `g` days ahead**, until the gap back to the
+   first visit of the next repetition is at most `g`. It keeps the visit sets
+   with the fewest visits. Every point is visited at least once per pattern.
+4. A point for which no first visit works (one day of demand already above
+   its limit, or a gap that the days off make too long, such as Friday to
+   Monday) is **unservable**: it is collected on every working day.
+5. Points are taken by **decreasing mean daily demand** over `[s, u]`. Each
+   visit adds to its day the point's mean daily demand times the gap before
+   it. Among its visit sets, a point takes the one whose most loaded visited
+   day, after adding, is the lightest; then the one with the lighter total on
+   its visited days; then the one with the earliest first visit.
+
+It ignores the start state: the pattern aims at the steady state, and the
+first repetition starts from whatever the containers hold. It ignores the
+fleet's capacity too, so a pattern day can be more than the trucks can do.
+Called outside the periodic driver it still returns a pattern, which is
+seldom useful in a rolling run.
+
+Report phases and counters: `gaps` with `unservable_points`, then `assign`
+with `collections`.
+
+## 7. Choosing parameters
 
 Parameters are checked before the method runs: an unknown name, a wrong type
 or a value out of bounds fails with `invalid_param`, and the message names
