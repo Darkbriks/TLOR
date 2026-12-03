@@ -1,6 +1,6 @@
 /**
  * @file pipeline.hpp
- * @brief Rolling-horizon driver chaining the steps over a period.
+ * @brief Rolling-horizon and periodic drivers chaining the steps over a period.
  */
 #pragma once
 
@@ -64,5 +64,48 @@ struct RollingResult {
  */
 RollingResult run_rolling(const Instance& instance, const Fleet& fleet, const State& initial,
                           const RollingOptions& options, const Demand* realized, Report* report);
+
+/** @brief Settings of a periodic run. */
+struct PeriodicOptions {
+    /** @brief First planned day, also the first day of the pattern. */
+    Day first_day = 0;
+    /** @brief Last planned day, included. */
+    Day last_day = 0;
+    /** @brief Days of the pattern, repeated from first_day. */
+    std::int32_t period = 7;
+    /** @brief Schedule method that builds the pattern. */
+    MethodChoice schedule;
+    /** @brief Route method of each pattern day. */
+    MethodChoice route;
+    /** @brief Objective weights given to the methods. */
+    Params weights;
+    /** @brief Evaluation parameters of the final evaluation. */
+    Params evaluation;
+};
+
+/** @brief Outcome of a periodic run. */
+struct PeriodicResult {
+    /** @brief The pattern: period days from first_day, routed with the largest load of any repetition. */
+    Solution pattern;
+    /** @brief The pattern repeated from first_day to last_day, plan and routes. */
+    Solution solution;
+    /** @brief Evaluation of the repeated solution with the realized demand. */
+    Evaluation evaluation;
+    /** @brief Violations of the repeated solution with the realized demand. */
+    std::vector<Violation> violations;
+    /** @brief State after last_day with the realized demand. */
+    State end_state;
+};
+
+/**
+ * @brief Plans a pattern of period days from first_day, routes each pattern day with the largest load it collects
+ * in any repetition under the predicted demand, repeats plan and routes up to last_day, then checks and evaluates
+ * the result with the realized demand (the predicted one when realized is null).
+ *
+ * Throws Status::invalid_argument when period is not in [1, last_day - first_day + 1] or when the fleet's
+ * availability does not repeat with the period, truck by truck.
+ */
+PeriodicResult run_periodic(const Instance& instance, const Fleet& fleet, const State& initial,
+                            const PeriodicOptions& options, const Demand* realized, Report* report);
 
 }

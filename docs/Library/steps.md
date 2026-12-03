@@ -1,8 +1,8 @@
 ---
-title: Steps and the rolling driver
-description: What schedule, route, improve, simulate, evaluate, check and run_rolling take and return, and how the rolling driver chains them.
+title: Steps and the drivers
+description: What schedule, route, improve, simulate, evaluate, check, run_rolling and run_periodic take and return, and how the two drivers chain the steps.
 sidebar:
-  label: Steps and rolling driver
+  label: Steps and drivers
   order: 3
 ---
 
@@ -23,6 +23,7 @@ names and arguments (see [C++](../cpp/) and [C interface](../c-api/)).
 | `objective` | indicators, weights | a number, lower is better |
 | `check` | instance, fleet, start state, solution, demand | the list of violations |
 | `run_rolling` | instance, fleet, initial state, first and last day, horizon, step, a method and its params for each step, weights | a solution over the whole period, its indicators and violations |
+| `run_periodic` | instance, fleet, initial state, first and last day, period, a schedule and a route method with their params, weights | a pattern of `period` days, its repetition over the whole period, the indicators and violations of that repetition |
 
 The *start state* is the state of the containers at the start of the first
 day concerned. Where a demand is optional, leaving it out means the
@@ -168,7 +169,56 @@ with the default state ignores the waste of days 0 to 19 and gives optimistic
 results. To start later on purpose, build the state of that day, for
 instance with `simulate` over the earlier days.
 
-## 4. Reproducibility
+## 4. The periodic driver
+
+`run_periodic` plans the period `[first, last]` the way collection rounds are
+usually run: a pattern of `period` days (a week, two weeks) gives each point
+fixed collection days and each day fixed routes, and the pattern is repeated
+until `last`.
+
+```mermaid
+flowchart TD
+    sch[schedule the pattern: days first … first+P−1, repeated until last] --> tile[repeat the plan until last]
+    tile --> loads[simulate it on the forecast: largest load of each pattern day over its repetitions]
+    loads --> rt[route each pattern day with those loads]
+    rt --> rep[repeat the routes until last]
+    rep --> fin[check and evaluate the whole period on the realized demand]
+```
+
+- Day `d` of the period copies pattern day `first + (d − first) mod period`.
+  The last repetition is cut at `last`. `period` must be between 1 and the
+  number of planned days.
+- The schedule method receives `repeat_until = last`, so it knows its plan is
+  a pattern; [`frequency`](../methods/#6-frequency-schedule) is built for
+  that. A method that ignores `repeat_until`, such as `threshold`, plans the
+  first `period` days as if nothing came after them.
+- Each pattern day is routed once, with the **largest** mass each point
+  collects on that day in any repetition under the forecast, so the routes
+  fit every repetition on the forecast. A realized demand above it shows up as
+  `capacity` violations.
+- A route names its truck, so the fleet's availability must repeat with the
+  period, truck by truck; otherwise the call fails with `invalid_argument`
+  and names the first day that differs. With weekends off, the period is a
+  multiple of 7.
+- There is no improve step: the improve methods judge a window from its start
+  state and would not see the repetition.
+- The containers start from the `state` you pass, by default empty; the first
+  repetition then collects less than the following ones.
+
+The result holds the `pattern` (a solution over the `period` days from
+`first`, routed), the repeated `solution` over `[first, last]`, its
+`evaluation` and `violations` with the realized demand, and the `end_state`
+after `last`.
+
+```python
+result = tlor.run_periodic(
+    inst, fleet, first=0, last=inst.day_count - 1, period=7,
+    schedule=("frequency", {"threshold": 0.85}),
+    route="nearest_neighbour",
+)
+```
+
+## 5. Reproducibility
 
 The same inputs, parameters and seed give the same result on every platform.
 Methods that use randomness take a `seed` parameter and draw numbers from the
