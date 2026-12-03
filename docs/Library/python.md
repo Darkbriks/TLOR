@@ -181,6 +181,9 @@ violations = tlor.check(instance, fleet, state, solution, demand_kg=None)
 result = tlor.run_rolling(instance, fleet, state=None, *, first, last, horizon, step, schedule, route,
                           improve=None, weights=None, evaluation=None, check_each_step=False,
                           realized_demand_kg=None, report=None)
+
+result = tlor.run_periodic(instance, fleet, state=None, *, first, last, period, schedule, route,
+                           weights=None, evaluation=None, realized_demand_kg=None, report=None)
 ```
 
 - `route` takes the points as a sequence of node indices and `loads_kg` as the
@@ -198,6 +201,11 @@ result = tlor.run_rolling(instance, fleet, state=None, *, first, last, horizon, 
   `violations` and `end_state`. `schedule`, `route` and `improve` are each a
   method name or a `(name, params)` pair; `evaluation` is the evaluation
   params dict.
+- `run_periodic` returns a `PeriodicResult` with `pattern` (the `period` days
+  from `first`, routed), `solution` (the pattern repeated until `last`),
+  `evaluation`, `violations` and `end_state`. It takes no improve method, and
+  the fleet must repeat with the period (see
+  [the periodic driver](../steps/#4-the-periodic-driver)).
 - `tlor.indicator_names()` returns the 14 indicator names in a fixed order.
 
 ## 5. Methods

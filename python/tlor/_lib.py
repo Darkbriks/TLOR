@@ -61,6 +61,20 @@ class RollingOptions(ctypes.Structure):
     ]
 
 
+class PeriodicOptions(ctypes.Structure):
+    _fields_ = [
+        ("first_day", c_int32),
+        ("last_day", c_int32),
+        ("period", c_int32),
+        ("schedule_method", c_char_p),
+        ("schedule_params", c_void_p),
+        ("route_method", c_char_p),
+        ("route_params", c_void_p),
+        ("weights", c_void_p),
+        ("evaluation_params", c_void_p),
+    ]
+
+
 class ParamSpec(ctypes.Structure):
     _fields_ = [
         ("name", c_char_p),
@@ -184,6 +198,13 @@ _SIGNATURES = {
     "tlor_rolling_result_evaluation": (H, [H]),
     "tlor_rolling_result_violations": (H, [H]),
     "tlor_rolling_result_end_state": (H, [H]),
+    "tlor_run_periodic": (STATUS, [H, H, H, POINTER(PeriodicOptions), PD, H, PH]),
+    "tlor_periodic_result_destroy": (None, [H]),
+    "tlor_periodic_result_pattern": (H, [H]),
+    "tlor_periodic_result_solution": (H, [H]),
+    "tlor_periodic_result_evaluation": (H, [H]),
+    "tlor_periodic_result_violations": (H, [H]),
+    "tlor_periodic_result_end_state": (H, [H]),
 }
 
 
