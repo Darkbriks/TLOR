@@ -26,6 +26,7 @@ add_compile_options("$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang,GNU>:-ffp-cont
                     "$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/utf-8>"
                     "$<$<COMPILE_LANG_AND_ID:C,MSVC>:/utf-8>")
 
+set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
@@ -56,8 +57,13 @@ tlor_add_library(tlor_check STATIC check)
 target_link_libraries(tlor_check PUBLIC tlor_model)
 
 tlor_add_library(tlor_core STATIC sim eval report registry steps methods pipeline io)
-target_link_libraries(tlor_core PUBLIC tlor_model tlor_check PRIVATE nlohmann_json)
+target_link_libraries(tlor_core PUBLIC tlor_model tlor_check PRIVATE nlohmann_json ortools::ortools)
 target_include_directories(tlor_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+if(TLOR_ORTOOLS_DLLS)
+    add_custom_target(tlor_ortools_runtime
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TLOR_ORTOOLS_DLLS} $<TARGET_FILE_DIR:tlor_app>)
+    add_dependencies(tlor_core tlor_ortools_runtime)
+endif()
 
 tlor_add_library(tlor SHARED capi)
 set_target_properties(tlor PROPERTIES PREFIX lib IMPORT_PREFIX lib)
