@@ -12,6 +12,9 @@ MethodInfo threshold_info();
 Plan schedule_frequency(const ScheduleRequest& request);
 MethodInfo frequency_info();
 
+Plan schedule_week_policy(const ScheduleRequest& request);
+MethodInfo week_policy_info();
+
 DayRoutes route_nearest_neighbour(const RouteRequest& request);
 MethodInfo nearest_neighbour_info();
 
