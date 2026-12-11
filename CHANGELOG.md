@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.2...tlor-library-v0.2.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* downgrade C++ version from 23 to 20 to support latest version of ortools
+
+### Features
+
+* add ortools support ([ad5b509](https://github.com/Darkbriks/TLOR/commit/ad5b509ea2fccc7a98649d6c739e5b540ddbddc3))
+* add support for JSON configuration file in command line options ([#19](https://github.com/Darkbriks/TLOR/issues/19)) ([bec3b07](https://github.com/Darkbriks/TLOR/commit/bec3b071c81e3e877ad8b3fc91915fd212a123a5))
+* downgrade C++ version from 23 to 20 to support latest version of ortools ([8ba83e7](https://github.com/Darkbriks/TLOR/commit/8ba83e7b2f102f60b5f438df052a1ba3770c8c60))
+* implement weekPolicy class for task scheduling ([4fe556e](https://github.com/Darkbriks/TLOR/commit/4fe556e714098efe1fbfedf715e31191fc15cd74))
+* periodic schedule ([#21](https://github.com/Darkbriks/TLOR/issues/21)) ([3be12fa](https://github.com/Darkbriks/TLOR/commit/3be12fa17347675bdd6384c189ffca3d5d04c772))
+
+
+### Bug Fixes
+
+* add missing file required for json tests ([633344e](https://github.com/Darkbriks/TLOR/commit/633344e89c6d54392cf13f903662a6ddf9d8f824))
+* create directory for ortools runtime files before copying ([021c13b](https://github.com/Darkbriks/TLOR/commit/021c13b804468366fd0c8096b398f574211292c0))
+* update Windows preset configuration and Visual Studio requirements ([139d2ca](https://github.com/Darkbriks/TLOR/commit/139d2ca003d298a11c6bdbe71b86cda90fa269a3))
+
 ## [0.1.2](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.1...tlor-library-v0.1.2) (2026-12-02)
 
 
