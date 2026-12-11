@@ -61,6 +61,7 @@ target_link_libraries(tlor_core PUBLIC tlor_model tlor_check PRIVATE nlohmann_js
 target_include_directories(tlor_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 if(TLOR_ORTOOLS_DLLS)
     add_custom_target(tlor_ortools_runtime
+            COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:tlor_app>
             COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TLOR_ORTOOLS_DLLS} $<TARGET_FILE_DIR:tlor_app>)
     add_dependencies(tlor_core tlor_ortools_runtime)
 endif()
