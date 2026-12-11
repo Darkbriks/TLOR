@@ -35,9 +35,13 @@ jobs:
             os: macos-15
             configure: macos-debug
             preset: macos-debug
-          # The windows preset asks for the Visual Studio 2022 generator, which windows-2025 no longer has.
+          # The windows preset uses the newest Visual Studio installed: 2022 on windows-2022, 2026 on windows-2025.
           - name: Windows debug
             os: windows-2022
+            configure: windows
+            preset: windows-debug
+          - name: Windows debug, Visual Studio 2026
+            os: windows-2025
             configure: windows
             preset: windows-debug
     steps:

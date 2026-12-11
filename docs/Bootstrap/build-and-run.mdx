@@ -52,7 +52,9 @@ cmake --build --preset windows-debug
 ```
 
 On Windows, a single configure preset (`windows`) serves both build types;
-the build preset chooses between Debug and Release.
+the build preset chooses between Debug and Release. It names no Visual Studio
+version: CMake picks the newest one installed, 2022 or newer, Build Tools
+included.
 
 </TabItem>
 </Tabs>
@@ -96,8 +98,17 @@ on.
 
 CLion, Visual Studio, and VS Code with the CMake Tools extension all read
 `CMakePresets.json`: pick the preset of your platform rather than creating a
-configuration by hand. The build also writes `compile_commands.json` into its
-directory, for clangd and other tools.
+configuration by hand.
+
+- **VS Code**: open the root of the repository (`code .`). CMake Tools asks
+  for a configure preset, then a build preset; the CMake view of the side bar
+  changes them, and builds, runs, debugs and tests.
+- **Visual Studio**: *File > Open > Folder* on the root of the repository,
+  then pick the presets in the toolbar.
+
+On Linux and macOS, the build also writes `compile_commands.json` into its
+directory, for clangd and other tools. Visual Studio's generator does not
+write one; VS Code gets the same information from CMake Tools.
 
 ## 4. Tests
 
@@ -196,7 +207,8 @@ function, and how to write a method in Python.
 | `In-source builds are not supported` | `cmake` was run without a preset. Delete the `CMakeCache.txt` and `CMakeFiles/` it created at the root, then use the commands above. |
 | CMake cannot read `CMakePresets.json` | CMake is older than 3.31; see [Requirements](../requirements/). |
 | `Cannot use disabled configure preset` | The preset belongs to another platform. |
-| `could not find any instance of Visual Studio` | Visual Studio 2022 or its C++ workload is missing. |
+| `unable to find a build program corresponding to "NMake Makefiles"` | CMake found no Visual Studio it knows: Visual Studio or its C++ workload is missing, or CMake is older than 4.2 with Visual Studio 2026 alone. |
+| `The prebuilt OR-Tools … links only with the MSVC of Visual Studio 2022 or newer` | CMake picked an older Visual Studio, or another compiler; see [Requirements](../requirements/). |
 | `cannot find libtlor.so under …/build` (Python) | The library is not built yet, or lives elsewhere: build a preset, or set `TLOR_LIBRARY`. |
 | No test named `python` | CMake was configured with a Python lacking numpy or pytest; configure again with `-DPython3_EXECUTABLE`. |
 

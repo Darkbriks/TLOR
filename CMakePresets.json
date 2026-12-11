@@ -11,7 +11,7 @@
     },
     { "name": "linux-base",   "hidden": true, "inherits": "common", "generator": "Ninja",                 "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux"   } },
     { "name": "macos-base",   "hidden": true, "inherits": "common", "generator": "Ninja",                 "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin"  } },
-    { "name": "windows-base", "hidden": true, "inherits": "common", "generator": "Visual Studio 17 2022", "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" } },
+    { "name": "windows-base", "hidden": true, "inherits": "common",                                       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" } },
 
     { "name": "clang", "hidden": true, "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CMAKE_CXX_COMPILER": "clang++" } },
 

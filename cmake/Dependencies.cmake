@@ -32,6 +32,11 @@ if(TLOR_DOWNLOAD_ORTOOLS)
         set(tlor_ortools_archive or-tools_x86_64_macOS-26.2_cpp_v${TLOR_ORTOOLS_VERSION}.tar.gz)
         set(tlor_ortools_sha256 d2d36482727520ccaff979eba16f53e6b2cabf40b6fd1126e4d3b34fad2fe851)
     elseif(WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|x86_64)$")
+        if(NOT MSVC OR MSVC_VERSION LESS 1930)
+            message(FATAL_ERROR "The prebuilt OR-Tools ${TLOR_ORTOOLS_VERSION} is built with Visual Studio 2022 and "
+                    "links only with the MSVC of Visual Studio 2022 or newer (found ${CMAKE_CXX_COMPILER_ID} "
+                    "${CMAKE_CXX_COMPILER_VERSION}): install OR-Tools and configure with -DTLOR_DOWNLOAD_ORTOOLS=OFF")
+        endif()
         set(tlor_ortools_archive or-tools_x64_VisualStudio2022_cpp_v${TLOR_ORTOOLS_VERSION}.zip)
         set(tlor_ortools_sha256 43429c741641c8b495ee77e44ea00f0f4524519495fd2edaf929003aa2b2ea30)
     else()

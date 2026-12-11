@@ -13,9 +13,10 @@ independent of it and have [their own page](../map-tools/).
 | Tool | Version | Used for |
 | --- | --- | --- |
 | Git | any recent | Getting the code |
-| CMake | **3.31 or newer** | `CMakePresets.json` uses format version 10, which older versions cannot read |
+| CMake | **3.31 or newer** (4.2 with Visual Studio 2026) | `CMakePresets.json` uses format version 10, which older versions cannot read |
 | Clang and Ninja | C++20 support | Compiling on Linux and macOS |
-| Visual Studio 2022 | with the C++ workload | Compiling on Windows |
+| Visual Studio, or its Build Tools | **2022 or newer**, with the C++ workload | Compiling on Windows |
+| VS Code (optional) | with the C/C++ and CMake Tools extensions | Editing and building outside Visual Studio or CLion |
 
 The tabs below remember your choice on every page of this section.
 
@@ -57,10 +58,18 @@ The presets call `clang` and `clang++`, which resolve to Apple Clang.
 </TabItem>
 <TabItem label="Windows">
 
-1. Install [Visual Studio 2022](https://visualstudio.microsoft.com/vs/)
-   (the Community edition is enough) with the **Desktop development with
-   C++** workload. The `windows` preset asks for the Visual Studio 2022
-   generator by name, so another version of Visual Studio will not do.
+1. Install the compiler, with the **Desktop development with C++** workload,
+   from one of:
+
+   - [Visual Studio](https://visualstudio.microsoft.com/vs/) 2022 or 2026
+     (the Community edition is enough), to work in the Visual Studio IDE;
+   - the *Build Tools for Visual Studio* 2022 or 2026, from the
+     [downloads page](https://visualstudio.microsoft.com/downloads/): the
+     compiler without the IDE, enough for VS Code, CLion or the command line.
+
+   The `windows` preset uses the newest of them installed. Visual Studio 2019
+   and older will not do: the prebuilt OR-Tools is compiled with Visual Studio
+   2022 and only links with that version or a newer one.
 
 2. Install Git and CMake, from PowerShell:
 
@@ -69,7 +78,19 @@ The presets call `clang` and `clang++`, which resolve to Apple Clang.
    winget install Kitware.CMake
    ```
 
-3. Open a new PowerShell window, so that `git` and `cmake` are on the `PATH`.
+   Visual Studio 2026 needs CMake 4.2 or newer: an older CMake does not know
+   it, and looks for another version.
+
+3. To work in VS Code, install it with its C/C++ and CMake Tools extensions:
+
+   ```powershell frame="terminal"
+   winget install Microsoft.VisualStudioCode
+   code --install-extension ms-vscode.cpptools
+   code --install-extension ms-vscode.cmake-tools
+   ```
+
+4. Open a new PowerShell window, so that `git`, `cmake` and `code` are on the
+   `PATH`.
 
 </TabItem>
 </Tabs>
