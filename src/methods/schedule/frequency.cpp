@@ -53,7 +53,7 @@ public:
                 if (cap > 0) {
                     gap = std::min(gap, static_cast<std::int32_t>(std::floor(cap)));
                 }
-                PointPlan p{point, mean_kg(point), candidates(gap)};
+                PointPlan p{point, mean_kg(point), candidates(gap, first_due(point, limit, cap))};
                 if (p.candidates.empty()) {
                     p.candidates.push_back(work_days_);
                     ++unservable;
@@ -107,8 +107,39 @@ private:
         return total / static_cast<double>(days_);
     }
 
-    std::vector<std::vector<std::int32_t>> candidates(std::int32_t gap) const {
-        std::vector<std::vector<std::int32_t>> fewest;
+    std::int32_t first_due(Node point, double limit, double max_days) const {
+        const auto at = static_cast<std::size_t>(point);
+        std::int32_t due = period_ - 1;
+        if (max_days > 0) {
+            const Day last = r_.start_state.last_collection[at];
+            due = std::min(due, static_cast<std::int32_t>(std::floor(max_days)) + last - r_.start_day);
+        }
+        double level = r_.start_state.level_kg[at];
+        for (std::int32_t k = 0; k <= due; ++k) {
+            level += r_.instance.demand().at(r_.start_day + k, point);
+            if (level > limit) {
+                return k - 1;
+            }
+        }
+        return due;
+    }
+
+    std::vector<std::vector<std::int32_t>> candidates(std::int32_t gap, std::int32_t due) const {
+        std::vector<std::vector<std::int32_t>> sets = visit_sets(gap);
+        if (sets.empty()) {
+            return sets;
+        }
+        const auto first = [](const std::vector<std::int32_t>& visits) { return visits.front(); };
+        const std::int32_t earliest = first(std::ranges::min(sets, {}, first));
+        const std::int32_t latest_first = std::max(due, earliest);
+        std::erase_if(sets, [&](const auto& visits) { return first(visits) > latest_first; });
+        const std::size_t fewest = std::ranges::min(sets, {}, &std::vector<std::int32_t>::size).size();
+        std::erase_if(sets, [fewest](const auto& visits) { return visits.size() > fewest; });
+        return sets;
+    }
+
+    std::vector<std::vector<std::int32_t>> visit_sets(std::int32_t gap) const {
+        std::vector<std::vector<std::int32_t>> sets;
         for (std::int32_t offset : work_days_) {
             std::vector<std::int32_t> visits{offset};
             std::int32_t at = offset;
@@ -122,19 +153,12 @@ private:
                 at = next;
                 visits.push_back(next % period_);
             }
-            if (!feasible) {
-                continue;
+            if (feasible) {
+                std::ranges::sort(visits);
+                sets.push_back(std::move(visits));
             }
-            std::ranges::sort(visits);
-            if (!fewest.empty() && visits.size() > fewest.front().size()) {
-                continue;
-            }
-            if (!fewest.empty() && visits.size() < fewest.front().size()) {
-                fewest.clear();
-            }
-            fewest.push_back(std::move(visits));
         }
-        return fewest;
+        return sets;
     }
 
     std::vector<double> expected(const std::vector<std::int32_t>& visits, double mean) const {

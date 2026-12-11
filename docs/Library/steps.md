@@ -215,8 +215,9 @@ flowchart TD
   their pattern day and are routed on their own. The `pattern` in the result
   is left as planned.
 - The containers start from the `state` you pass, by default the instance's
-  initial levels. The pattern does not depend on them, so a point that
-  starts nearly full can overflow before its first collection.
+  initial levels. The schedule method receives it: `frequency` places each
+  point's visits so that the first one comes before the point passes its
+  threshold.
 
 The result holds the `pattern` (a solution over the `period` days from
 `first`, routed), the repeated `solution` over `[first, last]`, its
