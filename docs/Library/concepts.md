@@ -46,6 +46,8 @@ of NaN means "not set for this node". Two names have a meaning:
 - `max_days`: the longest gap, in days, allowed between two collections of a
   point. The `threshold` and `frequency` methods respect it and the checker
   reports any gap longer than it.
+- `initial_level_kg`: the waste in each container when a run starts, in kg
+  (loaded from `inventory_boundaries.csv`, see the next section).
 
 Any other name is free for your own methods.
 
@@ -53,9 +55,10 @@ Any other name is free for your own methods.
 
 A **state** gives, for every node, the waste in its container in kg at the
 start of a day (`level_kg`) and the last day it was collected
-(`last_collection`, `-1` when never). The **initial state** has empty
-containers never collected. A state belongs to a day: it must not record a
-collection on or after the day it is used from.
+(`last_collection`, `-1` when never). The **initial state** starts each
+point from the instance's `initial_level_kg` attribute, and empty where that
+is unset; no point has been collected yet. A state belongs to a day: it must
+not record a collection on or after the day it is used from.
 
 Each day `t`, for each point `i` (the same convention as step 1's
 simulation):
@@ -69,6 +72,18 @@ simulation):
 So the mass collected at a point is everything accumulated since its last
 collection, including the day of the collection itself. `simulate` applies
 this rule; the evaluation and the checker apply it too, each on its own.
+
+### Start of a run
+
+A run over a finite period can take advantage of its start: if the
+containers start empty, the first days need almost no collection. With the
+project data, the initial state comes from `inventory_boundaries.csv`: the
+level of each point on the first date, estimated back from its first
+observed collection (a median fill rate of 20 %). `State::filled(instance,
+rate)` (`State.filled` in Python, `tlor_state_filled` in C) fills every
+point to the same rate instead, and a rate of `0` gives empty containers.
+These levels are used as they are on the run's first day, even when it is
+not day 0.
 
 ## 4. Fleet
 

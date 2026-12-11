@@ -73,6 +73,14 @@ tlor_app_exit_test(bad-param 2 "--param" ${TLOR_APP_REQUIRED} --param threshold=
 tlor_app_exit_test(library-error 1 "active_points.csv" --tables ${TLOR_APP_FIXTURE}/nowhere --maps ${TLOR_APP_FIXTURE}
         --out ${TLOR_APP_OUT}-error --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800)
 tlor_app_exit_test(unknown-method 1 "unknown" ${TLOR_APP_REQUIRED} --route nowhere)
+tlor_app_exit_test(bad-initial-fill 2 "--initial-fill expects data or a fill rate" ${TLOR_APP_REQUIRED} --initial-fill 2)
+set(TLOR_APP_NO_INVENTORY ${CMAKE_BINARY_DIR}/app-fixture-no-inventory)
+file(COPY ${TLOR_APP_FIXTURE}/ DESTINATION ${TLOR_APP_NO_INVENTORY} PATTERN inventory_boundaries.csv EXCLUDE)
+set(TLOR_APP_NO_INVENTORY_REQUIRED --tables ${TLOR_APP_NO_INVENTORY} --maps ${TLOR_APP_NO_INVENTORY}
+        --service-time ${TLOR_APP_NO_INVENTORY}/service_time.csv --out ${TLOR_APP_OUT}-no-inventory
+        --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800)
+tlor_app_exit_test(initial-fill-needs-data 1 "inventory_boundaries.csv" ${TLOR_APP_NO_INVENTORY_REQUIRED})
+tlor_app_exit_test(initial-fill-rate 0 "^$" ${TLOR_APP_NO_INVENTORY_REQUIRED} --initial-fill 0.5)
 
 set(TLOR_APP_CONFIG ${CMAKE_BINARY_DIR}/app-config)
 function(tlor_app_config name json)
@@ -84,7 +92,7 @@ set(TLOR_APP_ALL_OPTIONS --tables ${TLOR_APP_FIXTURE} --maps ${TLOR_APP_FIXTURE}
         --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800 --first 2023-04-14 --last 2 --horizon 2 --step 1
         --schedule threshold --route nearest_neighbour --improve shift_day
         --param schedule.threshold=0.5 --param route.criterion=duration --param improve.max_iterations=50
-        --param improve.seed=3 --param evaluation.low_fill_threshold=0.4
+        --param improve.seed=3 --param evaluation.low_fill_threshold=0.4 --initial-fill 0.4
         --weight distance_m=1 --weight overflow_point_days=1e6 --check-each-step --report ${TLOR_APP_OUT}-cli/report.json)
 tlor_app_config(all-options [=[{
     "tables": "@TLOR_APP_FIXTURE@", "maps": "@TLOR_APP_FIXTURE@",
@@ -96,6 +104,7 @@ tlor_app_config(all-options [=[{
         "schedule": {"threshold": 0.5}, "route": {"criterion": "duration"},
         "improve": {"max_iterations": 50, "seed": 3}, "evaluation": {"low_fill_threshold": 0.4}
     },
+    "initial-fill": 0.4,
     "weight": {"distance_m": 1, "overflow_point_days": 1e6},
     "weekends-off": false, "check-each-step": true, "report": "@TLOR_APP_OUT@-json/report.json"
 }]=])

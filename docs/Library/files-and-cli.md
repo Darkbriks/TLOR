@@ -25,6 +25,7 @@ sidebar:
 | `active_points.csv` | `point_id`, `capacity_kg`, `is_depot`, `active` | One row per node; the ids are `0 … rows − 1`, each once. An empty `capacity_kg` means 0. Exactly one row has `is_depot` true. An active point needs a positive capacity; the depot must not be active. |
 | `daily_demand.csv` | `point_id`, `date`, `daily_kg` | Day 0 is the earliest date. The dates must have no gap. Only active points may appear, at most once per date; a point-day without a row has no waste. |
 | `point_policy.csv` | `point_id`, `threshold` | Read unless the caller turns it off. Becomes the `threshold` attribute; points without a row, or with an empty value, have none. |
+| `inventory_boundaries.csv` | `point_id`, `initial_inventory_kg` | Read when present. Becomes the `initial_level_kg` attribute, the waste in each container on the first day; points without a row, or with an empty value, have none. Values must be finite and non-negative. |
 | `distances.json`, `durations.json` | (map data) | A JSON list of `node_count` lists of `node_count` numbers, the origin first. |
 | service-time CSV | `service_time` | `node_count` values, in node order. By default `exemple_points_service_time.csv` in the map data directory. |
 
@@ -82,6 +83,7 @@ given, writes the solution, and prints the indicators:
 | `--route NAME` | `nearest_neighbour` | Route method. |
 | `--improve NAME` | none | Improve method. |
 | `--param STEP.NAME=VALUE` | | A method parameter; `STEP` is `schedule`, `route`, `improve` or `evaluation`. Repeatable. |
+| `--initial-fill data\|RATE` | `data` | Waste in the containers on the first day: `data` takes it from `inventory_boundaries.csv` (an error when the tables lack it), a `RATE` from 0 to 1 fills every point to that fraction of its capacity, `0` leaving them empty. |
 | `--weight NAME=VALUE` | | An objective weight on an indicator. Repeatable. |
 | `--weekends-off` | | No truck works on Saturdays and Sundays, from the dates of the data. |
 | `--report FILE` | | Write the time report there. |
@@ -94,8 +96,8 @@ A `VALUE` is read as an integer when it is one, else as a number, else as
 `true` or `false`, else as text: `--param route.criterion=duration`,
 `--param improve.max_iterations=500`, `--weight overflow_point_days=1e6`.
 `improve.` parameters need `--improve`. Each single-valued option may
-appear once. With `--first` later than day 0,
-the containers start empty that day (see
+appear once. With `--first` later than day 0, the containers start that day
+with the levels `--initial-fill` gives (see
 [Starting later than day 0](../steps/#31-starting-later-than-day-0)).
 
 Every truck has the same capacity and work time from the command line; for a

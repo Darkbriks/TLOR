@@ -2,9 +2,9 @@
  * @file operations.h
  * @brief Steps, simulation, evaluation, checker and drivers of the C interface.
  *
- * NULL params, weights and evaluation params mean empty; a NULL state means empty containers never collected; a
- * NULL demand_kg means the predicted demand, otherwise day_count × node_count values, day-major. Methods are
- * chosen by name.
+ * NULL params, weights and evaluation params mean empty; a NULL state means tlor_state_initial's, the
+ * instance's initial levels; a NULL demand_kg means the predicted demand, otherwise day_count × node_count values,
+ * day-major. Methods are chosen by name.
  */
 #ifndef TLOR_C_OPERATIONS_H
 #define TLOR_C_OPERATIONS_H

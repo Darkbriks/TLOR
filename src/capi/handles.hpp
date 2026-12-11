@@ -168,7 +168,7 @@ inline tlor_evaluation evaluation_handle(std::shared_ptr<Evaluation> evaluation)
 }
 
 inline State state_or_initial(const tlor_state* state, const Instance& instance) {
-    return state == nullptr ? State::initial(instance.node_count()) : *state->value;
+    return state == nullptr ? State::initial(instance) : *state->value;
 }
 
 inline std::optional<Demand> demand_of(const Instance& instance, const double* demand_kg) {

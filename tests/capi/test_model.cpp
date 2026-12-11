@@ -3,6 +3,7 @@
 #include "capi/capi_support.hpp"
 
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -114,6 +115,30 @@ TEST_CASE("capi: fleet and state defaults") {
     CHECK(tlor_state_last_collection(state)[0] == 0);
     tlor_state_destroy(state);
     tlor_state_destroy(nullptr);
+}
+
+TEST_CASE("capi: initial and filled states") {
+    tlor_instance* inst = small_instance_handle();
+    tlor_state* state = nullptr;
+    REQUIRE(tlor_state_initial(inst, &state) == TLOR_OK);
+    CHECK(tlor_state_level_kg(state)[0] == 0);
+    tlor_state_destroy(state);
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double levels[6] = {10, nan, 30, 40, 50, 60};
+    REQUIRE(tlor_instance_set_attribute(inst, "initial_level_kg", levels) == TLOR_OK);
+    REQUIRE(tlor_state_initial(inst, &state) == TLOR_OK);
+    CHECK(tlor_state_level_kg(state)[0] == 10);
+    CHECK(tlor_state_level_kg(state)[1] == 0);
+    CHECK(tlor_state_level_kg(state)[4] == 0);
+    CHECK(tlor_state_last_collection(state)[0] == -1);
+    tlor_state_destroy(state);
+    REQUIRE(tlor_state_filled(inst, 0.5, &state) == TLOR_OK);
+    CHECK(tlor_state_level_kg(state)[2] == 50);
+    CHECK(tlor_state_level_kg(state)[5] == 0);
+    tlor_state_destroy(state);
+    CHECK(tlor_state_filled(inst, 2.0, &state) == TLOR_ERROR_INVALID_ARGUMENT);
+    CHECK(tlor_state_initial(nullptr, &state) == TLOR_ERROR_INVALID_ARGUMENT);
+    tlor_instance_destroy(inst);
 }
 
 TEST_CASE("capi: plan, routes, solution") {

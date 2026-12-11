@@ -41,9 +41,9 @@ one. An `ImportError` at `import tlor` means no library was found.
   `{"distance_m": 1.0}`. Values may be `int`, `float`, `bool` or `str`.
 - **Methods** are chosen by name, as a string, or as a `(name, params)` pair
   where a function takes both.
-- A `state` argument may be `None` for the initial state (empty containers,
-  never collected), and a `demand_kg` argument may be `None` for the
-  instance's predicted demand.
+- A `state` argument may be `None` for the initial state (`State.initial`:
+  the instance's initial levels, never collected), and a `demand_kg`
+  argument may be `None` for the instance's predicted demand.
 
 ## 3. The model
 
@@ -128,11 +128,17 @@ fleet = tlor.Fleet([8000] * 6, [8 * 3600] * 6, inst.day_count, np.repeat(working
 ```python
 state = tlor.State(node_count, level_kg=None, last_collection=None)
 state = tlor.State.initial(inst)
+state = tlor.State.filled(inst, fill_rate)
 ```
 
 `level_kg` is the waste in each container in kg, `last_collection` the last
-collection day of each node, `-1` for never; both default to the initial
-values. Members: `node_count`, `level_kg`, `last_collection`.
+collection day of each node, `-1` for never; with the constructor, both
+default to empty containers never collected. `State.initial(inst)` starts
+each point from the instance's `initial_level_kg` attribute (loaded from
+`inventory_boundaries.csv`), empty where it is unset: it is the state that
+`state=None` stands for everywhere. `State.filled(inst, rate)` fills every
+point to `rate`, from 0 to 1, of its capacity. Members: `node_count`,
+`level_kg`, `last_collection`.
 
 ### 3.4 `Plan`, `DayRoutes`, `Solution`
 

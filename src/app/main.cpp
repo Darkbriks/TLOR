@@ -37,11 +37,13 @@ constexpr std::string_view usage =
     "            [--service-time FILE] [--first D] [--last D] [--horizon H] [--step K]\n"
     "            [--schedule NAME] [--route NAME] [--improve NAME]\n"
     "            [--param schedule|route|improve|evaluation.NAME=VALUE]... [--weight NAME=VALUE]...\n"
-    "            [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
+    "            [--initial-fill data|RATE] [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
     "   or: TLOR --config FILE\n"
     "D is a day index or a YYYY-MM-DD date. --period N repeats an N-day pattern over [first, last]; it excludes\n"
-    "--horizon, --step, --improve and --check-each-step. The --config FILE is a JSON object holding the same\n"
-    "options, named without their leading --; every other argument is then ignored.\n";
+    "--horizon, --step, --improve and --check-each-step. --initial-fill fills the containers on the first day from\n"
+    "inventory_boundaries.csv (data, the default) or to RATE, from 0 to 1, of their capacity. The --config FILE\n"
+    "is a JSON object holding the same options, named without their leading --; every other argument is then\n"
+    "ignored.\n";
 
 class UsageError : public std::runtime_error {
 public:
@@ -68,6 +70,7 @@ struct Options {
     tlor::Params improve_params;
     tlor::Params evaluation;
     tlor::Params weights;
+    std::optional<double> initial_fill_rate;
     bool weekends_off = false;
     bool check_each_step = false;
 };
@@ -126,6 +129,17 @@ void add_param(Options& o, std::string_view text) {
     params->set(std::move(name), std::move(value));
 }
 
+std::optional<double> initial_fill_of(std::string_view text) {
+    if (text == "data") {
+        return std::nullopt;
+    }
+    const auto rate = tlor::io::parse_double(text);
+    if (!rate || !(*rate >= 0 && *rate <= 1)) {
+        throw UsageError("--initial-fill expects data or a fill rate from 0 to 1, not '" + std::string(text) + "'");
+    }
+    return rate;
+}
+
 Options parse(std::span<const std::string> args) {
     Options o;
     std::set<std::string, std::less<>> seen;
@@ -180,6 +194,8 @@ Options parse(std::span<const std::string> args) {
         } else if (option == "--weight") {
             auto [name, weight] = assignment(option, value());
             o.weights.set(std::move(name), std::move(weight));
+        } else if (option == "--initial-fill") {
+            o.initial_fill_rate = initial_fill_of(value());
         } else if (option == "--weekends-off") {
             o.weekends_off = true;
         } else if (option == "--check-each-step") {
@@ -368,6 +384,18 @@ Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Flee
     return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
 }
 
+tlor::State initial_state(const Options& o, const tlor::Instance& instance) {
+    if (o.initial_fill_rate) {
+        return tlor::State::filled(instance, *o.initial_fill_rate);
+    }
+    if (instance.attribute(tlor::initial_level_attribute) == nullptr) {
+        throw tlor::Error(tlor::Status::invalid_argument,
+                          "--initial-fill data needs inventory_boundaries.csv in " + tlor::io::shown(o.tables) +
+                              "; give a fill rate instead, such as --initial-fill 0 for empty containers");
+    }
+    return tlor::State::initial(instance);
+}
+
 int run(std::span<const std::string> args, const std::optional<std::filesystem::path>& config) {
     const Options o = parse(args);
     auto loaded = tlor::load_instance({o.tables, o.maps, o.service_time, true});
@@ -381,11 +409,12 @@ int run(std::span<const std::string> args, const std::optional<std::filesystem::
         report.emplace();
         report->set_context("command_line", command_line(args));
         report->set_context("first_date", tlor::format_date(loaded.first_date));
+        report->set_context("initial_fill", o.initial_fill_rate ? number(*o.initial_fill_rate) : "data");
         if (config) {
             report->set_context("config", tlor::io::shown(*config));
         }
     }
-    const tlor::State initial = tlor::State::initial(instance.node_count());
+    const tlor::State initial = initial_state(o, instance);
     const Outcome result = solve(o, instance, fleet, initial, first, last, report ? &*report : nullptr);
     tlor::write_solution(o.out, instance, initial, result.solution, instance.demand(), loaded.first_date);
     if (report) {

@@ -164,10 +164,9 @@ A method is given either by name, or as a `(name, params)` pair.
 ### 3.1 Starting later than day 0
 
 `first` can be any day of the data, but the containers then start from the
-`state` you pass, by default empty and never collected. Starting on day 20
-with the default state ignores the waste of days 0 to 19 and gives optimistic
-results. To start later on purpose, build the state of that day, for
-instance with `simulate` over the earlier days.
+`state` you pass, by default the instance's initial levels: those estimated
+for day 0, used as they are on day `first`. To start later on purpose, build
+the state of that day, for instance with `simulate` over the earlier days.
 
 ## 4. The periodic driver
 
@@ -202,8 +201,9 @@ flowchart TD
   multiple of 7.
 - There is no improve step: the improve methods judge a window from its start
   state and would not see the repetition.
-- The containers start from the `state` you pass, by default empty; the first
-  repetition then collects less than the following ones.
+- The containers start from the `state` you pass, by default the instance's
+  initial levels. The pattern does not depend on them, so a point that
+  starts nearly full can overflow before its first collection.
 
 The result holds the `pattern` (a solution over the `period` days from
 `first`, routed), the repeated `solution` over `[first, last]`, its

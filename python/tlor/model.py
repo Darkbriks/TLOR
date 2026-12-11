@@ -294,7 +294,11 @@ class State(Handle):
 
     @classmethod
     def initial(cls, instance):
-        return cls(instance.node_count)
+        return cls.own(create(lib.tlor_state_initial, instance._handle))
+
+    @classmethod
+    def filled(cls, instance, fill_rate):
+        return cls.own(create(lib.tlor_state_filled, instance._handle, float(fill_rate)))
 
     def __copy__(self):
         return State.copy_of(self._handle)

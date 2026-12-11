@@ -2,6 +2,7 @@
 
 #include <tlor/error.hpp>
 #include <tlor/io.hpp>
+#include <tlor/state.hpp>
 
 #include "support/synthetic.hpp"
 #include "support/temp_dir.hpp"
@@ -81,7 +82,28 @@ TEST_CASE("io: loads the tiny fixture") {
     REQUIRE(i.attribute("threshold") != nullptr);
     CHECK((*i.attribute("threshold"))[0] == doctest::Approx(0.9));
     CHECK(std::isnan((*i.attribute("threshold"))[2]));
+    REQUIRE(i.attribute(tlor::initial_level_attribute) != nullptr);
+    CHECK((*i.attribute(tlor::initial_level_attribute))[0] == 12);
+    CHECK((*i.attribute(tlor::initial_level_attribute))[1] == 50);
+    CHECK(std::isnan((*i.attribute(tlor::initial_level_attribute))[2]));
     CHECK(tlor::format_date(loaded.first_date) == "2023-04-14");
+}
+
+TEST_CASE("io: initial levels are optional") {
+    TempDir tmp;
+    copy_tiny(tmp.path());
+    std::filesystem::remove(tmp.path() / "inventory_boundaries.csv");
+    auto loaded = tlor::load_instance(options_for(tmp.path()));
+    CHECK(loaded.instance.attribute(tlor::initial_level_attribute) == nullptr);
+}
+
+TEST_CASE("io: negative initial levels are rejected") {
+    TempDir tmp;
+    copy_tiny(tmp.path());
+    write_file(tmp.path() / "inventory_boundaries.csv", "point_id;initial_inventory_kg\n0;-1\n");
+    auto message = error_message(options_for(tmp.path()));
+    CHECK(message.find("inventory_boundaries.csv") != std::string::npos);
+    CHECK(status_of([&] { (void)tlor::load_instance(options_for(tmp.path())); }) == Status::invalid_argument);
 }
 
 TEST_CASE("io: point policy is optional") {

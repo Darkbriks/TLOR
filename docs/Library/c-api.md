@@ -64,9 +64,11 @@ call made **by this thread**; `tlor_status_name(status)` returns
   such as `tlor_solution_plan` or `tlor_rolling_result_evaluation`) belongs to
   the object it came from and stays valid until that object is modified or
   destroyed.
-- Optional inputs accept NULL: a NULL state means the initial state (empty
-  containers, never collected), a NULL demand the predicted demand, NULL
-  params, weights or evaluation params an empty set, a NULL report no timing.
+- Optional inputs accept NULL: a NULL state means the initial state (what
+  `tlor_state_initial` builds: each point from the instance's
+  `initial_level_kg` attribute, empty where it is unset, never collected), a
+  NULL demand the predicted demand, NULL params, weights or evaluation params
+  an empty set, a NULL report no timing.
 
 ## 4. Arrays and text
 
