@@ -26,6 +26,10 @@ cc -std=c11 -I include rolling.c -L build/linux-release/bin -ltlor \
 The library exports only the `tlor_*` functions, so it does not clash with
 the program's own C++ runtime.
 
+Without building, the [release packages](../../bootstrap/build-and-run/#6-packages)
+hold the library, its OR-Tools dependencies and the headers: compile with
+`-I <package>/include` and link `<package>/lib`.
+
 ## 2. Status codes and errors
 
 Nearly every function returns a `tlor_status`:

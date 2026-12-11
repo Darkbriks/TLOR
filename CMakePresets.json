@@ -49,7 +49,13 @@
     { "name": "windows-release", "configurePreset": "windows", "configuration": "Release", "inherits": "common-test" }
   ],
 
-  "packagePresets": [],
+  "packagePresets": [
+    { "name": "common-package", "hidden": true, "packageDirectory": "${sourceDir}/build/packages" },
+
+    { "name": "linux-release",   "configurePreset": "linux-release", "inherits": "common-package" },
+    { "name": "macos-release",   "configurePreset": "macos-release", "inherits": "common-package" },
+    { "name": "windows-release", "configurePreset": "windows", "configurations": [ "Release" ], "inherits": "common-package" }
+  ],
 
   "workflowPresets": []
 }
