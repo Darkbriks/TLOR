@@ -200,7 +200,45 @@ PYTHONPATH=python .venv/bin/python run.py
 The [Python package](../../library/python/) page documents every class and
 function, and how to write a method in Python.
 
-## 6. When something goes wrong
+## 6. Packages
+
+Each release of `tlor-library` on
+[GitHub](https://github.com/darkbriks/TLOR/releases) carries an archive per
+platform, to run TLOR without building it: `tlor-<version>-linux-x86_64.tar.gz`,
+`tlor-<version>-macos-arm64.tar.gz`, `tlor-<version>-macos-x86_64.tar.gz` and
+`tlor-<version>-windows-x86_64.zip`, each with a `.sha256` checksum.
+
+| Folder | Content |
+| --- | --- |
+| `bin/` | `TLOR` and `greedy_bound`; on Windows also `libtlor.dll`, the OR-Tools DLLs and the Visual C++ runtime |
+| `lib/` | `libtlor` and the OR-Tools libraries; on Windows only the import library `libtlor.lib` |
+| `include/tlor/` | The headers of the [C interface](../../library/c-api/) |
+| `licenses/or-tools/` | The licences of OR-Tools and of the solvers it ships |
+
+The archive runs from wherever it is extracted. The Linux one is built on
+Ubuntu 24.04 and needs a system at least as recent (Debian 13, Fedora 40…);
+the macOS ones need macOS 15. macOS refuses programs from an archive downloaded
+with a browser, since they are not signed: lift the quarantine with
+`xattr -dr com.apple.quarantine tlor-<version>-macos-arm64`. To use the
+[Python package](#5-python-package) with it, set `TLOR_LIBRARY` to
+`lib/libtlor.so`, `lib/libtlor.dylib` or `bin\libtlor.dll`.
+
+The archives come from `.github/workflows/release-binaries.yml`, which builds,
+tests and packages each platform with its release preset, then runs the
+packaged `TLOR` before attaching the archive. It runs after each release, and
+on pull requests that change the build (`cmake/`, `CMakeLists.txt`,
+`CMakePresets.json`), where the archives are kept a week as workflow
+artifacts. Started by hand from the *Actions* tab, it attaches them to the
+release named by its `tag` input. To make the archive of your platform
+locally, after building the release preset:
+
+```bash frame="terminal"
+cpack --preset linux-release      # macos-release, windows-release
+```
+
+It is written into `build/packages/`.
+
+## 7. When something goes wrong
 
 | Message | Cause |
 | --- | --- |

@@ -89,3 +89,5 @@ target_link_libraries(greedy_bound PRIVATE tlor_core)
 
 enable_testing()
 add_subdirectory(tests)
+
+include(cmake/Packaging.cmake)

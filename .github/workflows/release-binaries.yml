@@ -1,0 +1,95 @@
+name: Release binaries
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release to attach the packages to
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to attach the packages to, such as tlor-library-v0.3.0 (empty to keep them as workflow artifacts)
+        required: false
+        type: string
+  pull_request:
+    branches: [ main ]
+    paths:
+      - .github/workflows/release-binaries.yml
+      - cmake/**
+      - CMakeLists.txt
+      - CMakePresets.json
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: ${{ matrix.id }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x86_64
+            os: ubuntu-24.04
+            configure: linux-release
+            preset: linux-release
+            archive: tar.gz
+          - id: macos-arm64
+            os: macos-15
+            configure: macos-release
+            preset: macos-release
+            archive: tar.gz
+          - id: macos-x86_64
+            os: macos-15-intel
+            configure: macos-release
+            preset: macos-release
+            archive: tar.gz
+          - id: windows-x86_64
+            os: windows-2022
+            configure: windows
+            preset: windows-release
+            archive: zip
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - run: cmake --preset ${{ matrix.configure }}
+      - run: cmake --build --preset ${{ matrix.preset }} --parallel
+      - run: ctest --preset ${{ matrix.preset }}
+      - run: cpack --preset ${{ matrix.preset }}
+
+      - name: Run the packaged program
+        shell: bash
+        run: |
+          mkdir build/package-check
+          cd build/package-check
+          cmake -E tar xf ../packages/tlor-*.${{ matrix.archive }}
+          cd tlor-*/
+          ls bin
+          fixture=../../../tests/fixtures/tiny
+          ./bin/TLOR --tables $fixture --maps $fixture --service-time $fixture/service_time.csv --out ../out \
+              --trucks 1 --truck-capacity-kg 1000 --truck-max-work-s 28800 --horizon 2
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" \
+              build/packages/tlor-*.${{ matrix.archive }} build/packages/tlor-*.${{ matrix.archive }}.sha256
+
+      - name: Keep as a workflow artifact
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: tlor-${{ matrix.id }}
+          path: build/packages/tlor-*
+          retention-days: 7
