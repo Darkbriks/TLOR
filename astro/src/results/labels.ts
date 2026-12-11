@@ -31,6 +31,7 @@ export const INDICATORS: Readonly<Record<string, IndicatorInfo>> = {
     low_fill_collections: info('Low-fill collections', '', 1, 0),
     mean_fill_at_collection: info('Mean fill at collection', '%', 100, 1, false),
     workload_imbalance_s: info('Workload imbalance', 'h', 1 / 3600, 2),
+    final_kg: info('Left at the end', 't', 1 / 1000, 1),
 };
 
 export const INDICATOR_NAMES: readonly string[] = Object.keys(INDICATORS);

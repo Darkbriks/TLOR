@@ -21,9 +21,9 @@ names and arguments (see [C++](../cpp/) and [C interface](../c-api/)).
 | `simulate` | instance, start state, start day, number of days, plan, demand | the state after those days, and the level of every container each day |
 | `evaluate` | instance, fleet, start state, solution, demand, evaluation params | indicators per day and in total |
 | `objective` | indicators, weights | a number, lower is better |
-| `check` | instance, fleet, start state, solution, demand | the list of violations |
-| `run_rolling` | instance, fleet, initial state, first and last day, horizon, step, a method and its params for each step, weights | a solution over the whole period, its indicators and violations |
-| `run_periodic` | instance, fleet, initial state, first and last day, period, a schedule and a route method with their params, weights | a pattern of `period` days, its repetition over the whole period, the indicators and violations of that repetition |
+| `check` | instance, fleet, start state, solution, demand (and final fill bounds in C++) | the list of violations |
+| `run_rolling` | instance, fleet, initial state, first and last day, horizon, step, a method and its params for each step, weights, final fill bounds | a solution over the whole period, its indicators and violations |
+| `run_periodic` | instance, fleet, initial state, first and last day, period, a schedule and a route method with their params, weights, final fill bounds | a pattern of `period` days, its repetition over the whole period, the indicators and violations of that repetition |
 
 The *start state* is the state of the containers at the start of the first
 day concerned. Where a demand is optional, leaving it out means the
@@ -119,9 +119,11 @@ redone as days go by.
 ```mermaid
 flowchart TD
     start([day d = first, state = initial]) --> sch[schedule days d … d+H−1 on the forecast]
-    sch --> rt[route the days: the first k, or all H when improving]
+    sch --> cl{window reaches last?}
+    cl -->|yes| close[close the plan: add collections to meet the final fill] --> rt
+    cl -->|no| rt[route the days: the first k, or all H when improving]
     rt --> imp{improve method?}
-    imp -->|yes| im[improve the H days] --> keep
+    imp -->|yes| im[improve the H days, then close and route again] --> keep
     imp -->|no| keep[keep the first k days]
     keep --> sim[advance the state over the k days with the realized demand]
     sim --> next{d + k ≤ last?}
@@ -140,8 +142,14 @@ flowchart TD
   a plan built on the forecast is judged, and continued, on what really
   happened. This never raises an error: the gaps show up as `overflow` or
   `capacity` violations.
-- At the end, the whole solution is checked and evaluated from the initial
-  state, with the realized demand.
+- Each window that reaches `last` is **closed** before it is routed, and
+  again after the improve method, so that the points meet the
+  [final fill](../concepts/#start-and-end-of-a-run) after `last`: the
+  `final_fill` parameters (a dict, or `final_fill` in `RollingOptions` and
+  `final_fill_params` in C) bound them, and the defaults leave no more waste
+  than the initial state held, and no point above its threshold.
+- At the end, the whole solution is checked, final fill included, and
+  evaluated from the initial state, with the realized demand.
 - With `check_each_step=True`, each window's kept days are also checked as
   soon as they are decided, and the counts appear in the
   [time report](../report/) as counters named `violations:<kind>`.
@@ -180,7 +188,8 @@ flowchart TD
     sch[schedule the pattern: days first … first+P−1, repeated until last] --> tile[repeat the plan until last]
     tile --> loads[simulate it on the forecast: largest load of each pattern day over its repetitions]
     loads --> rt[route each pattern day with those loads]
-    rt --> rep[repeat the routes until last]
+    rt --> close[close the repeated plan to meet the final fill]
+    close --> rep[repeat the routes until last, and route the closed days on their own]
     rep --> fin[check and evaluate the whole period on the realized demand]
 ```
 
@@ -201,6 +210,10 @@ flowchart TD
   multiple of 7.
 - There is no improve step: the improve methods judge a window from its start
   state and would not see the repetition.
+- The repeated plan is closed like a rolling window, with the same
+  `final_fill` parameters: the days that gain collections no longer copy
+  their pattern day and are routed on their own. The `pattern` in the result
+  is left as planned.
 - The containers start from the `state` you pass, by default the instance's
   initial levels. The pattern does not depend on them, so a point that
   starts nearly full can overflow before its first collection.

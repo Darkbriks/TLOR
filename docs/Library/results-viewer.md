@@ -52,7 +52,7 @@ The table lists every row. Its columns are:
 - the parameters whose value differs between rows, including the fleet
   (`fleet.capacity_kg`, …) and evaluation settings;
 - the keys of the report's context that differ, except `command_line`;
-- the wall time and the 14 [indicators](../concepts/#7-indicators-and-objective),
+- the wall time and the 15 [indicators](../concepts/#7-indicators-and-objective),
   in display units (km, h, t, %).
 
 Parameters and keys that are the same in every row are listed once, above

@@ -30,8 +30,17 @@ tlor::PeriodicOptions options(tlor::Day first, tlor::Day last, std::int32_t peri
     o.period = period;
     o.schedule = {"frequency", {}};
     o.route = {"nearest_neighbour", {}};
+    o.final_fill.set("enabled", false);
     return o;
 }
+
+tlor::State partly_full() {
+    tlor::State s = tlor::State::initial(6);
+    s.level_kg = {10, 30, 20, 0, 0, 0};
+    return s;
+}
+
+double points_kg(const tlor::State& s) { return s.level_kg[0] + s.level_kg[1] + s.level_kg[2] + s.level_kg[3]; }
 
 tlor::PeriodicResult run(const tlor::PeriodicOptions& o, const tlor::Fleet& fleet,
                          const tlor::Demand* realized = nullptr, tlor::Report* report = nullptr) {
@@ -155,4 +164,42 @@ TEST_CASE("periodic: one call record") {
     }
     CHECK(names == std::vector<std::string>{"schedule", "tile_plan", "loads", "route", "tile_routes", "check",
                                             "evaluate", "simulate"});
+}
+
+TEST_CASE("periodic: the last days are closed to meet the final fill") {
+    auto inst = tlor::test::small_instance();
+    auto o = options(0, 6, 4);
+    o.final_fill = {};
+    o.final_fill.set("max_total_ratio", 0.5);
+    auto result = tlor::run_periodic(inst, open_fleet(), partly_full(), o, nullptr, nullptr);
+    CHECK(result.violations.empty());
+    CHECK(points_kg(result.end_state) <= 30);
+    CHECK(std::ranges::equal(result.solution.plan().points(6), V{0, 1, 3}));
+    CHECK(std::ranges::equal(result.pattern.plan().points(2), V{0, 3}));
+    const auto* routes = result.solution.routes(6);
+    REQUIRE(routes != nullptr);
+    std::size_t visits = 0;
+    for (const auto& r : routes->routes()) {
+        visits += r.nodes.size() - 2;
+    }
+    CHECK(visits == 3);
+    o.final_fill.set("enabled", false);
+    CHECK(points_kg(tlor::run_periodic(inst, open_fleet(), partly_full(), o, nullptr, nullptr).end_state) > 30);
+}
+
+TEST_CASE("periodic: call record holds the final fill settings") {
+    auto inst = tlor::test::small_instance();
+    auto o = options(0, 6, 4);
+    o.final_fill = {};
+    tlor::Report report;
+    (void)tlor::run_periodic(inst, open_fleet(), partly_full(), o, nullptr, &report);
+    auto params = nlohmann::json::parse(report.to_json())["calls"][0]["params"];
+    CHECK(params["final_fill.enabled"] == true);
+    CHECK(params["final_fill.max_total_ratio"] == 1.0);
+}
+
+TEST_CASE("periodic: bad final fill parameters fail before any step") {
+    auto o = options(0, 6, 4);
+    o.final_fill.set("bogus", 1.0);
+    CHECK(status_of([&] { (void)run(o, open_fleet()); }) == Status::invalid_param);
 }

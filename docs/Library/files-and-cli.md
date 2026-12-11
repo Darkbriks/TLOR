@@ -82,7 +82,7 @@ given, writes the solution, and prints the indicators:
 | `--schedule NAME` | `threshold` | Schedule method. |
 | `--route NAME` | `nearest_neighbour` | Route method. |
 | `--improve NAME` | none | Improve method. |
-| `--param STEP.NAME=VALUE` | | A method parameter; `STEP` is `schedule`, `route`, `improve` or `evaluation`. Repeatable. |
+| `--param STEP.NAME=VALUE` | | A method parameter; `STEP` is `schedule`, `route`, `improve`, `evaluation` or `final_fill` (the [bounds on the waste left after the last day](../concepts/#start-and-end-of-a-run)). Repeatable. |
 | `--initial-fill data\|RATE` | `data` | Waste in the containers on the first day: `data` takes it from `inventory_boundaries.csv` (an error when the tables lack it), a `RATE` from 0 to 1 fills every point to that fraction of its capacity, `0` leaving them empty. |
 | `--weight NAME=VALUE` | | An objective weight on an indicator. Repeatable. |
 | `--weekends-off` | | No truck works on Saturdays and Sundays, from the dates of the data. |
@@ -99,6 +99,8 @@ A `VALUE` is read as an integer when it is one, else as a number, else as
 appear once. With `--first` later than day 0, the containers start that day
 with the levels `--initial-fill` gives (see
 [Starting later than day 0](../steps/#31-starting-later-than-day-0)).
+`--param final_fill.enabled=false --initial-fill 0` runs as before these two
+settings existed: empty containers at the start, no bound at the end.
 
 Every truck has the same capacity and work time from the command line; for a
 mixed fleet or other non-working days, use Python or C++.
@@ -147,7 +149,7 @@ stands for and reads that:
   `"trucks": 6.5` is refused like `--trucks 6.5`; `"period": 7` runs the
   periodic driver like `--period 7`;
 - `param` holds one object per step (`schedule`, `route`, `improve`,
-  `evaluation`), mapping a name to its value, and `weight` maps an indicator
+  `evaluation`, `final_fill`), mapping a name to its value, and `weight` maps an indicator
   to its weight. `"param": {"route": {"criterion": "duration"}}` is
   `--param route.criterion=duration`, and a value is read as described above,
   so `"criterion": "500"` is the integer 500, as on the command line;

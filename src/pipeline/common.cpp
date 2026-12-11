@@ -60,14 +60,15 @@ void prefixed(Params& into, const std::string& prefix, const Params& from) {
     }
 }
 
-void record_shared(Params& into, const Params& weights, const Params& evaluation, const Fleet& fleet, Day first_day,
-                   Day last_day) {
+void record_shared(Params& into, const Params& weights, const Params& evaluation, const FinalFill& final_fill,
+                   const Fleet& fleet, Day first_day, Day last_day) {
     prefixed(into, "weight.", weights);
     record_fleet(into, fleet, first_day, last_day);
     prefixed(into, "evaluation.", evaluation);
     if (!evaluation.contains("low_fill_threshold")) {
         into.set("evaluation.low_fill_threshold", default_low_fill_threshold);
     }
+    prefixed(into, "final_fill.", final_fill.to_params());
 }
 
 }

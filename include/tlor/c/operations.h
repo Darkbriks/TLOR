@@ -2,9 +2,9 @@
  * @file operations.h
  * @brief Steps, simulation, evaluation, checker and drivers of the C interface.
  *
- * NULL params, weights and evaluation params mean empty; a NULL state means tlor_state_initial's, the
- * instance's initial levels; a NULL demand_kg means the predicted demand, otherwise day_count × node_count values,
- * day-major. Methods are chosen by name.
+ * NULL params, weights, evaluation and final fill params mean empty; a NULL state means tlor_state_initial's,
+ * the instance's initial levels; a NULL demand_kg means the predicted demand, otherwise day_count × node_count
+ * values, day-major. Methods are chosen by name.
  */
 #ifndef TLOR_C_OPERATIONS_H
 #define TLOR_C_OPERATIONS_H
@@ -73,7 +73,7 @@ typedef struct tlor_violation {
     const char *message;
 } tlor_violation;
 
-/** @brief Every violation of a solution. */
+/** @brief Every violation of a solution, the final fill aside: only the drivers hold a solution to it. */
 TLOR_API tlor_status tlor_check(const tlor_instance *instance, const tlor_fleet *fleet, const tlor_state *state,
                                 const tlor_solution *solution, const double *demand_kg, tlor_violations **out);
 /** @brief Frees a list of violations. */
@@ -100,6 +100,8 @@ typedef struct tlor_rolling_options {
     const tlor_params *weights;
     const tlor_params *evaluation_params;
     int check_each_step;
+    /** @brief Bounds on the waste left after last_day: enabled, max_total_ratio, max_fill, below_threshold. */
+    const tlor_params *final_fill_params;
 } tlor_rolling_options;
 
 /** @brief Runs the rolling-horizon driver; realized_demand_kg NULL means the predicted demand. */
@@ -128,6 +130,8 @@ typedef struct tlor_periodic_options {
     const tlor_params *route_params;
     const tlor_params *weights;
     const tlor_params *evaluation_params;
+    /** @brief Bounds on the waste left after last_day: enabled, max_total_ratio, max_fill, below_threshold. */
+    const tlor_params *final_fill_params;
 } tlor_periodic_options;
 
 /** @brief Runs the periodic driver; realized_demand_kg NULL means the predicted demand. */

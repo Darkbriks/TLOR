@@ -67,8 +67,8 @@ call made **by this thread**; `tlor_status_name(status)` returns
 - Optional inputs accept NULL: a NULL state means the initial state (what
   `tlor_state_initial` builds: each point from the instance's
   `initial_level_kg` attribute, empty where it is unset, never collected), a
-  NULL demand the predicted demand, NULL params, weights or evaluation params
-  an empty set, a NULL report no timing.
+  NULL demand the predicted demand, NULL params, weights, evaluation or final
+  fill params an empty set, a NULL report no timing.
 
 ## 4. Arrays and text
 
@@ -148,7 +148,8 @@ arguments of their [Python counterparts](../python/#4-the-steps).
 
 The [periodic driver](../steps/#4-the-periodic-driver) takes a
 `tlor_periodic_options` (`first_day`, `last_day`, `period`, the schedule and
-route methods with their params, `weights`, `evaluation_params`) and gives a
+route methods with their params, `weights`, `evaluation_params`,
+`final_fill_params`) and gives a
 `tlor_periodic_result`. Its accessors borrow from it like the rolling ones:
 `tlor_periodic_result_pattern` (the `period` days from `first_day`, routed),
 `tlor_periodic_result_solution` (the pattern repeated until `last_day`),

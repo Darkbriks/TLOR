@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <tlor/check.hpp>
+#include <tlor/final_fill.hpp>
 
 #include "support/synthetic.hpp"
 
@@ -143,4 +144,38 @@ TEST_CASE("check: rejects an invalid start state") {
     state.level_kg[3] = NAN;
     CHECK(tlor::test::status_of([&] { (void)tlor::check(inst, tlor::test::small_fleet(), state, clean(), inst.demand()); }) ==
           tlor::Status::invalid_argument);
+}
+
+TEST_CASE("check: a point left above its final limit") {
+    auto inst = tlor::test::small_instance();
+    tlor::FinalFill f;
+    f.max_total_ratio = 10;
+    f.max_fill = 0.5;
+    tlor::State start = tlor::State::initial(6);
+    start.level_kg = {0, 10, 10, 0, 0, 0};
+    auto v = tlor::check(inst, tlor::test::small_fleet(), start, clean(), inst.demand(), &f);
+    REQUIRE(kinds(v) == K{ViolationKind::final_fill});
+    CHECK(v[0].day == 1);
+    CHECK(v[0].point == 0);
+    CHECK(v[0].route == -1);
+    CHECK(tlor::to_string(ViolationKind::final_fill) == "final_fill");
+}
+
+TEST_CASE("check: more waste left at the end than at the start") {
+    auto inst = tlor::test::small_instance();
+    tlor::FinalFill f;
+    tlor::State start = tlor::State::initial(6);
+    start.level_kg = {10, 10, 10, 0, 0, 0};
+    auto v = tlor::check(inst, tlor::test::small_fleet(), start, clean(), inst.demand(), &f);
+    REQUIRE(kinds(v) == K{ViolationKind::final_total});
+    CHECK(v[0].day == 1);
+    CHECK(v[0].point == -1);
+    CHECK(v[0].message.find("150") != std::string::npos);
+    CHECK(tlor::to_string(ViolationKind::final_total) == "final_total");
+
+    f.max_total_ratio = 5;
+    CHECK(tlor::check(inst, tlor::test::small_fleet(), start, clean(), inst.demand(), &f).empty());
+    f.max_total_ratio = 1;
+    f.enabled = false;
+    CHECK(tlor::check(inst, tlor::test::small_fleet(), start, clean(), inst.demand(), &f).empty());
 }

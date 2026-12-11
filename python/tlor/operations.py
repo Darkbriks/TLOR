@@ -164,15 +164,17 @@ def check(instance, fleet, state, solution, demand_kg=None):
 
 
 def run_rolling(instance, fleet, state=None, *, first, last, horizon, step, schedule, route, improve=None,
-                weights=None, evaluation=None, check_each_step=False, realized_demand_kg=None, report=None):
+                weights=None, evaluation=None, final_fill=None, check_each_step=False, realized_demand_kg=None,
+                report=None):
     schedule_name, schedule_params = _choice(schedule, "schedule")
     route_name, route_params = _choice(route, "route")
     improve_name, improve_params = _choice(improve, "improve")
-    w, e = params_handle(weights), params_handle(evaluation)
+    w, e, f = params_handle(weights), params_handle(evaluation), params_handle(final_fill)
     options = RollingOptions(
         int(first), int(last), int(horizon), int(step),
         text(schedule_name), handle_of(schedule_params), text(route_name), handle_of(route_params),
         text(improve_name), handle_of(improve_params), handle_of(w), handle_of(e), int(bool(check_each_step)),
+        handle_of(f),
     )
     realized = _demand(instance, realized_demand_kg, "realized_demand_kg")
     owner = _RollingHandle.own(create(lib.tlor_run_rolling, instance._handle, fleet._handle, handle_of(state),
@@ -187,14 +189,14 @@ def run_rolling(instance, fleet, state=None, *, first, last, horizon, step, sche
 
 
 def run_periodic(instance, fleet, state=None, *, first, last, period, schedule, route, weights=None, evaluation=None,
-                 realized_demand_kg=None, report=None):
+                 final_fill=None, realized_demand_kg=None, report=None):
     schedule_name, schedule_params = _choice(schedule, "schedule")
     route_name, route_params = _choice(route, "route")
-    w, e = params_handle(weights), params_handle(evaluation)
+    w, e, f = params_handle(weights), params_handle(evaluation), params_handle(final_fill)
     options = PeriodicOptions(
         int(first), int(last), int(period),
         text(schedule_name), handle_of(schedule_params), text(route_name), handle_of(route_params),
-        handle_of(w), handle_of(e),
+        handle_of(w), handle_of(e), handle_of(f),
     )
     realized = _demand(instance, realized_demand_kg, "realized_demand_kg")
     owner = _PeriodicHandle.own(create(lib.tlor_run_periodic, instance._handle, fleet._handle, handle_of(state),

@@ -2,15 +2,18 @@
 
 #include <tlor/demand.hpp>
 #include <tlor/error.hpp>
+#include <tlor/final_fill.hpp>
 #include <tlor/fleet.hpp>
 #include <tlor/instance.hpp>
 #include <tlor/params.hpp>
+#include <tlor/plan.hpp>
 #include <tlor/report.hpp>
 #include <tlor/state.hpp>
 
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace tlor::detail {
 
@@ -19,8 +22,11 @@ void validate_run(const Instance& instance, const Fleet& fleet, const State& ini
 
 void prefixed(Params& into, const std::string& prefix, const Params& from);
 
-void record_shared(Params& into, const Params& weights, const Params& evaluation, const Fleet& fleet, Day first_day,
-                   Day last_day);
+void record_shared(Params& into, const Params& weights, const Params& evaluation, const FinalFill& final_fill,
+                   const Fleet& fleet, Day first_day, Day last_day);
+
+std::vector<Day> meet_final_fill(const Instance& instance, const Fleet& fleet, const State& start, Plan& plan,
+                                 const FinalFill& final_fill, double total_limit_kg, Report* report);
 
 template <class Run>
 auto driver_call(Report* report, CallInfo info, Run run) {

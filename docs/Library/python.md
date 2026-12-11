@@ -185,11 +185,12 @@ evaluation = tlor.evaluate(instance, fleet, state, solution, demand_kg=None, par
 violations = tlor.check(instance, fleet, state, solution, demand_kg=None)
 
 result = tlor.run_rolling(instance, fleet, state=None, *, first, last, horizon, step, schedule, route,
-                          improve=None, weights=None, evaluation=None, check_each_step=False,
-                          realized_demand_kg=None, report=None)
+                          improve=None, weights=None, evaluation=None, final_fill=None,
+                          check_each_step=False, realized_demand_kg=None, report=None)
 
 result = tlor.run_periodic(instance, fleet, state=None, *, first, last, period, schedule, route,
-                           weights=None, evaluation=None, realized_demand_kg=None, report=None)
+                           weights=None, evaluation=None, final_fill=None, realized_demand_kg=None,
+                           report=None)
 ```
 
 - `route` takes the points as a sequence of node indices and `loads_kg` as the
@@ -197,22 +198,25 @@ result = tlor.run_periodic(instance, fleet, state=None, *, first, last, period, 
 - `simulate` returns the state after the last simulated day and a
   `(days, node_count)` array: row `i` holds the level of every container on
   day `start + i`, before that day's collection.
-- `evaluate` returns an `Evaluation`: `total` is a dict of the 14 indicators,
+- `evaluate` returns an `Evaluation`: `total` is a dict of the 15 indicators,
   `per_day` a list of such dicts (index 0 is day `start`), `start` the first
   day, and `objective(weights)` the weighted sum of the total.
 - `check` returns a list of `Violation(kind, day, route, point, message)`;
   `route` and `point` are `-1` when the violation is not about one route or
-  one point.
+  one point. It does not check the final fill, which only the drivers know.
 - `run_rolling` returns a `RollingResult` with `solution`, `evaluation`,
   `violations` and `end_state`. `schedule`, `route` and `improve` are each a
   method name or a `(name, params)` pair; `evaluation` is the evaluation
-  params dict.
+  params dict, and `final_fill` the dict of
+  [final fill](../concepts/#start-and-end-of-a-run) bounds, such as
+  `{"max_total_ratio": 1.2}` or `{"enabled": False}`.
 - `run_periodic` returns a `PeriodicResult` with `pattern` (the `period` days
   from `first`, routed), `solution` (the pattern repeated until `last`),
-  `evaluation`, `violations` and `end_state`. It takes no improve method, and
+  `evaluation`, `violations` and `end_state`. It takes `final_fill` like
+  `run_rolling`, but no improve method, and
   the fleet must repeat with the period (see
   [the periodic driver](../steps/#4-the-periodic-driver)).
-- `tlor.indicator_names()` returns the 14 indicator names in a fixed order.
+- `tlor.indicator_names()` returns the 15 indicator names in a fixed order.
 
 ## 5. Methods
 

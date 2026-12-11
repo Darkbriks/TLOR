@@ -37,7 +37,7 @@ test('missing values sort last in both directions', () => {
 test('the comparison table shows varying parameters then the indicators', () => {
     const table = comparisonTable([rowWith({ 'schedule.threshold': 0.85 }), rowWith({ 'schedule.threshold': 0.8 })]);
     assert.deepEqual(table.columns.slice(0, 4).map((c) => c.header), ['Run', 'Method', 'schedule.threshold', 'Time (ms)']);
-    assert.equal(table.columns.length, 4 + 14);
+    assert.equal(table.columns.length, 4 + 15);
     assert.equal(table.columns[3].csvHeader, 'wall_ns');
 });
 
@@ -54,7 +54,7 @@ test('scatter data keeps rows with both indicators and a numeric colour', () => 
 test('the indicators table has one line per indicator and one column per row', () => {
     const a = rowWith({}, {}, { distance_m: 1000 });
     const t = indicatorsTable([a, rowWith({})]);
-    assert.equal(t.rows.length, 14);
+    assert.equal(t.rows.length, 15);
     assert.equal(t.columns.length, 3);
     assert.equal(t.columns[0].csvHeader, 'indicator');
     assert.equal(t.rows[0][1].text, '1.0');
@@ -63,10 +63,10 @@ test('the indicators table has one line per indicator and one column per row', (
 
 test('indicators the viewer does not know are kept under their raw name', () => {
     const rows = [rowWith({}, {}, { distance_m: 1, future_indicator: 42 }), rowWith({}, {}, { distance_m: 2 })];
-    assert.deepEqual(indicatorNames(rows).slice(14), ['future_indicator']);
+    assert.deepEqual(indicatorNames(rows).slice(15), ['future_indicator']);
     const table = comparisonTable(rows);
     assert.equal(table.columns.at(-1)?.header, 'future_indicator');
     assert.equal(table.rows[0].at(-1)?.text, '42');
     assert.equal(table.rows[1].at(-1)?.text, '');
-    assert.equal(indicatorsTable(rows).rows.length, 15);
+    assert.equal(indicatorsTable(rows).rows.length, 16);
 });

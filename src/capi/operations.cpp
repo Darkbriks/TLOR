@@ -172,7 +172,7 @@ tlor_status tlor_violations_get(const tlor_violations* violations, size_t index,
 }
 
 const char* tlor_violation_kind_name(int32_t kind) {
-    if (kind < 0 || kind > static_cast<int32_t>(tlor::ViolationKind::max_days)) {
+    if (kind < 0 || kind > static_cast<int32_t>(tlor::ViolationKind::final_total)) {
         return "unknown";
     }
     return tlor::to_string(static_cast<tlor::ViolationKind>(kind)).data();
@@ -198,6 +198,7 @@ tlor_status tlor_run_rolling(const tlor_instance* instance, const tlor_fleet* fl
         rolling.weights = params_or_empty(o.weights);
         rolling.evaluation = params_or_empty(o.evaluation_params);
         rolling.check_each_step = o.check_each_step != 0;
+        rolling.final_fill = params_or_empty(o.final_fill_params);
         const auto demand = demand_of(inst, realized_demand_kg);
         auto result = std::make_shared<tlor::RollingResult>(tlor::run_rolling(
             inst, *need(fleet, "fleet").value, state_or_initial(initial, inst), rolling, demand ? &*demand : nullptr,
@@ -246,6 +247,7 @@ tlor_status tlor_run_periodic(const tlor_instance* instance, const tlor_fleet* f
         periodic.route = {need_text(o.route_method, "route_method"), params_or_empty(o.route_params)};
         periodic.weights = params_or_empty(o.weights);
         periodic.evaluation = params_or_empty(o.evaluation_params);
+        periodic.final_fill = params_or_empty(o.final_fill_params);
         const auto demand = demand_of(inst, realized_demand_kg);
         auto result = std::make_shared<tlor::PeriodicResult>(tlor::run_periodic(
             inst, *need(fleet, "fleet").value, state_or_initial(initial, inst), periodic, demand ? &*demand : nullptr,

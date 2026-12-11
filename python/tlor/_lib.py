@@ -58,6 +58,7 @@ class RollingOptions(ctypes.Structure):
         ("weights", c_void_p),
         ("evaluation_params", c_void_p),
         ("check_each_step", c_int),
+        ("final_fill_params", c_void_p),
     ]
 
 
@@ -72,6 +73,7 @@ class PeriodicOptions(ctypes.Structure):
         ("route_params", c_void_p),
         ("weights", c_void_p),
         ("evaluation_params", c_void_p),
+        ("final_fill_params", c_void_p),
     ]
 
 

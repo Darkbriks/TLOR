@@ -12,12 +12,12 @@
 namespace tlor {
 
 /** @brief Every indicator the library computes. */
-inline constexpr std::array<std::string_view, 14> indicator_names{
+inline constexpr std::array<std::string_view, 15> indicator_names{
     "distance_m",          "travel_s",         "service_s",
     "work_s",              "overtime_s",       "routes",
     "trucks_used",         "collections",      "collected_kg",
     "overflow_point_days", "overflow_kg_days", "low_fill_collections",
-    "mean_fill_at_collection", "workload_imbalance_s",
+    "mean_fill_at_collection", "workload_imbalance_s", "final_kg",
 };
 
 /** @brief Whether a name is one of indicator_names. */

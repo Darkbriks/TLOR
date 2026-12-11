@@ -36,14 +36,15 @@ constexpr std::string_view usage =
     "usage: TLOR --tables DIR --maps DIR --out DIR --trucks N --truck-capacity-kg X --truck-max-work-s X\n"
     "            [--service-time FILE] [--first D] [--last D] [--horizon H] [--step K]\n"
     "            [--schedule NAME] [--route NAME] [--improve NAME]\n"
-    "            [--param schedule|route|improve|evaluation.NAME=VALUE]... [--weight NAME=VALUE]...\n"
+    "            [--param schedule|route|improve|evaluation|final_fill.NAME=VALUE]... [--weight NAME=VALUE]...\n"
     "            [--initial-fill data|RATE] [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
     "   or: TLOR --config FILE\n"
     "D is a day index or a YYYY-MM-DD date. --period N repeats an N-day pattern over [first, last]; it excludes\n"
     "--horizon, --step, --improve and --check-each-step. --initial-fill fills the containers on the first day from\n"
-    "inventory_boundaries.csv (data, the default) or to RATE, from 0 to 1, of their capacity. The --config FILE\n"
-    "is a JSON object holding the same options, named without their leading --; every other argument is then\n"
-    "ignored.\n";
+    "inventory_boundaries.csv (data, the default) or to RATE, from 0 to 1, of their capacity. The final_fill\n"
+    "parameters (enabled, max_total_ratio, max_fill, below_threshold) bound the waste left after the last day.\n"
+    "The --config FILE is a JSON object holding the same options, named without their leading --; every other\n"
+    "argument is then ignored.\n";
 
 class UsageError : public std::runtime_error {
 public:
@@ -69,6 +70,7 @@ struct Options {
     std::optional<tlor::MethodChoice> improve;
     tlor::Params improve_params;
     tlor::Params evaluation;
+    tlor::Params final_fill;
     tlor::Params weights;
     std::optional<double> initial_fill_rate;
     bool weekends_off = false;
@@ -120,10 +122,11 @@ void add_param(Options& o, std::string_view text) {
                            : target == "route"      ? &o.route.params
                            : target == "improve"    ? &o.improve_params
                            : target == "evaluation" ? &o.evaluation
+                           : target == "final_fill" ? &o.final_fill
                                                     : nullptr;
     if (params == nullptr) {
-        throw UsageError("--param expects schedule|route|improve|evaluation.NAME=VALUE, not '" + std::string(text) +
-                         "'");
+        throw UsageError("--param expects schedule|route|improve|evaluation|final_fill.NAME=VALUE, not '" +
+                         std::string(text) + "'");
     }
     auto [name, value] = assignment("--param", text.substr(dot + 1));
     params->set(std::move(name), std::move(value));
@@ -366,6 +369,7 @@ Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Flee
         options.route = o.route;
         options.weights = o.weights;
         options.evaluation = o.evaluation;
+        options.final_fill = o.final_fill;
         auto result = tlor::run_periodic(instance, fleet, initial, options, nullptr, report);
         return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
     }
@@ -379,6 +383,7 @@ Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Flee
     options.improve = o.improve;
     options.weights = o.weights;
     options.evaluation = o.evaluation;
+    options.final_fill = o.final_fill;
     options.check_each_step = o.check_each_step;
     auto result = tlor::run_rolling(instance, fleet, initial, options, nullptr, report);
     return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};

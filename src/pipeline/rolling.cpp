@@ -50,7 +50,7 @@ std::string method_label(const RollingOptions& o) {
     return label;
 }
 
-Params recorded(const RollingOptions& o, const Validated& v, const Fleet& fleet) {
+Params recorded(const RollingOptions& o, const Validated& v, const FinalFill& final_fill, const Fleet& fleet) {
     Params p;
     p.set("first_day", std::int64_t{o.first_day});
     p.set("last_day", std::int64_t{o.last_day});
@@ -65,15 +65,16 @@ Params recorded(const RollingOptions& o, const Validated& v, const Fleet& fleet)
             p.set("seed", *seed);
         }
     }
-    detail::record_shared(p, o.weights, o.evaluation, fleet, o.first_day, o.last_day);
+    detail::record_shared(p, o.weights, o.evaluation, final_fill, fleet, o.first_day, o.last_day);
     return p;
 }
 
 class Rolling {
 public:
     Rolling(const Instance& instance, const Fleet& fleet, const State& initial, const RollingOptions& options,
-            const Demand& actual, Report* report)
-        : instance_(instance), fleet_(fleet), initial_(initial), o_(options), actual_(actual), report_(report),
+            const FinalFill& final_fill, const Demand& actual, Report* report)
+        : instance_(instance), fleet_(fleet), initial_(initial), o_(options), final_fill_(final_fill),
+          total_limit_kg_(final_fill.total_limit_kg(instance, initial)), actual_(actual), report_(report),
           global_(Plan(options.first_day, options.last_day - options.first_day + 1)), state_(initial) {}
 
     RollingResult run() {
@@ -83,7 +84,7 @@ public:
         std::vector<Violation> violations;
         {
             Phase phase(report_, "check");
-            violations = check(instance_, fleet_, initial_, global_, actual_);
+            violations = check(instance_, fleet_, initial_, global_, actual_, &final_fill_);
         }
         Evaluation evaluation;
         {
@@ -97,32 +98,36 @@ private:
     void window(Day d) {
         const std::int32_t horizon = std::min(o_.horizon, o_.last_day + 1 - d);
         const std::int32_t keep = std::min(o_.step, horizon);
+        const bool closing = final_fill_.enabled && d + horizon - 1 == o_.last_day;
         std::optional<Solution> solution;
         {
             Phase phase(report_, "schedule");
             solution.emplace(schedule(instance_, fleet_, state_, d, horizon, o_.schedule.name, o_.schedule.params,
                                       o_.weights, report_));
         }
+        if (closing) {
+            (void)close(*solution);
+        }
         {
             Phase phase(report_, "route");
-            const Plan& plan = solution->plan();
-            const SimulationResult sim = simulate(instance_, state_, d, horizon, plan, instance_.demand());
             const std::int32_t routed = o_.improve ? horizon : keep;
+            std::vector<Day> days;
             for (Day day = d; day < d + routed; ++day) {
-                const auto points = plan.points(day);
-                if (points.empty()) {
-                    solution->set_routes(DayRoutes(day));
-                    continue;
-                }
-                const std::vector<double> loads = day_loads(sim, plan, day);
-                solution->set_routes(route(instance_, fleet_, day, points, loads, o_.route.name, o_.route.params,
-                                           o_.weights, report_));
+                days.push_back(day);
             }
+            route_days(*solution, d, horizon, days);
         }
         if (o_.improve) {
-            Phase phase(report_, "improve");
-            solution.emplace(improve(instance_, fleet_, state_, *solution, o_.route.name, o_.route.params,
-                                     o_.improve->name, o_.improve->params, o_.weights, report_));
+            {
+                Phase phase(report_, "improve");
+                solution.emplace(improve(instance_, fleet_, state_, *solution, o_.route.name, o_.route.params,
+                                         o_.improve->name, o_.improve->params, o_.weights, report_));
+            }
+            if (closing) {
+                const std::vector<Day> changed = close(*solution);
+                Phase phase(report_, "route");
+                route_days(*solution, d, horizon, changed);
+            }
         }
         Solution kept(Plan(d, keep));
         for (Day day = d; day < d + keep; ++day) {
@@ -145,10 +150,33 @@ private:
         state_ = simulate(instance_, state_, d, keep, kept.plan(), actual_).end;
     }
 
+    std::vector<Day> close(Solution& solution) {
+        Phase phase(report_, "final_fill");
+        return detail::meet_final_fill(instance_, fleet_, state_, solution.plan(), final_fill_, total_limit_kg_,
+                                       report_);
+    }
+
+    void route_days(Solution& solution, Day d, std::int32_t horizon, const std::vector<Day>& days) {
+        const Plan& plan = solution.plan();
+        const SimulationResult sim = simulate(instance_, state_, d, horizon, plan, instance_.demand());
+        for (Day day : days) {
+            const auto points = plan.points(day);
+            if (points.empty()) {
+                solution.set_routes(DayRoutes(day));
+                continue;
+            }
+            const std::vector<double> loads = day_loads(sim, plan, day);
+            solution.set_routes(
+                route(instance_, fleet_, day, points, loads, o_.route.name, o_.route.params, o_.weights, report_));
+        }
+    }
+
     const Instance& instance_;
     const Fleet& fleet_;
     const State& initial_;
     const RollingOptions& o_;
+    const FinalFill& final_fill_;
+    double total_limit_kg_;
     const Demand& actual_;
     Report* report_;
     Solution global_;
@@ -161,12 +189,13 @@ RollingResult run_rolling(const Instance& instance, const Fleet& fleet, const St
                           const RollingOptions& options, const Demand* realized, Report* report) {
     validate(instance, fleet, initial, options, realized);
     const Validated validated = validated_params(options);
+    const FinalFill final_fill = FinalFill::from_params(options.final_fill);
     const Demand& actual = realized != nullptr ? *realized : instance.demand();
-    return detail::driver_call(report,
-                               CallInfo{"rolling", method_label(options), recorded(options, validated, fleet),
-                                        {instance.node_count(), instance.active_point_count(), instance.day_count(),
-                                         fleet.truck_count()}},
-                               [&] { return Rolling(instance, fleet, initial, options, actual, report).run(); });
+    return detail::driver_call(
+        report,
+        CallInfo{"rolling", method_label(options), recorded(options, validated, final_fill, fleet),
+                 {instance.node_count(), instance.active_point_count(), instance.day_count(), fleet.truck_count()}},
+        [&] { return Rolling(instance, fleet, initial, options, final_fill, actual, report).run(); });
 }
 
 }
