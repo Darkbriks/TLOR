@@ -151,6 +151,20 @@ tlor_status tlor_state_create(int32_t node_count, const double* level_kg, const 
     });
 }
 
+tlor_status tlor_state_initial(const tlor_instance* instance, tlor_state** out) {
+    return guard([&] {
+        need(out, "output pointer") = nullptr;
+        emit(out, tlor::State::initial(*need(instance, "instance").value));
+    });
+}
+
+tlor_status tlor_state_filled(const tlor_instance* instance, double fill_rate, tlor_state** out) {
+    return guard([&] {
+        need(out, "output pointer") = nullptr;
+        emit(out, tlor::State::filled(*need(instance, "instance").value, fill_rate));
+    });
+}
+
 void tlor_state_destroy(tlor_state* state) { delete state; }
 
 int32_t tlor_state_node_count(const tlor_state* state) {

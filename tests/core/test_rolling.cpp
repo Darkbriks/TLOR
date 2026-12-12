@@ -22,6 +22,26 @@ tlor::RollingOptions options(tlor::Day first, tlor::Day last, std::int32_t horiz
     o.step = step;
     o.schedule = {"threshold", {}};
     o.route = {"nearest_neighbour", {}};
+    o.final_fill.set("enabled", false);
+    return o;
+}
+
+tlor::State partly_full() {
+    tlor::State s = tlor::State::initial(6);
+    s.level_kg = {10, 30, 20, 0, 0, 0};
+    return s;
+}
+
+double points_kg(const tlor::State& s) { return s.level_kg[0] + s.level_kg[1] + s.level_kg[2] + s.level_kg[3]; }
+
+tlor::RollingResult run_from(const tlor::State& start, const tlor::RollingOptions& o, tlor::Report* report = nullptr) {
+    auto inst = tlor::test::small_instance();
+    return tlor::run_rolling(inst, tlor::test::small_fleet(), start, o, nullptr, report);
+}
+
+tlor::RollingOptions with_final_fill(tlor::Day last, std::int32_t horizon, std::int32_t step) {
+    auto o = options(0, last, horizon, step);
+    o.final_fill = {};
     return o;
 }
 
@@ -185,4 +205,82 @@ TEST_CASE("rolling: bad method parameters fail before any step") {
     auto weights = options(0, 6, 3, 1);
     weights.weights.set("distance_km", 1.0);
     CHECK(status_of([&] { (void)run(weights); }) == Status::invalid_param);
+}
+
+TEST_CASE("rolling: leaves no more waste than at the start") {
+    auto o = with_final_fill(6, 3, 1);
+    auto result = run_from(partly_full(), o);
+    CHECK(result.violations.empty());
+    CHECK(points_kg(result.end_state) <= 60);
+    CHECK(result.evaluation.total.at("final_kg") == doctest::Approx(points_kg(result.end_state)));
+    o.final_fill.set("enabled", false);
+    CHECK(points_kg(run_from(partly_full(), o).end_state) > 60);
+}
+
+TEST_CASE("rolling: no point is left above its final limit") {
+    auto o = with_final_fill(6, 3, 1);
+    o.final_fill.set("max_total_ratio", 100.0);
+    o.final_fill.set("max_fill", 0.3);
+    auto result = run_from(partly_full(), o);
+    CHECK(result.violations.empty());
+    for (tlor::Node p = 0; p < 4; ++p) {
+        CHECK(result.end_state.level_kg[static_cast<std::size_t>(p)] <= 30);
+    }
+}
+
+TEST_CASE("rolling: the closing collections fall on working days") {
+    auto o = with_final_fill(5, 3, 1);
+    o.final_fill.set("max_total_ratio", 2.0);
+    auto result = run_from(partly_full(), o);
+    CHECK(result.violations.empty());
+    CHECK(points_kg(result.end_state) <= 120);
+    CHECK(result.solution.plan().points(5).empty());
+    o.final_fill.set("max_total_ratio", 1.0);
+    auto short_of = run_from(partly_full(), o);
+    REQUIRE(short_of.violations.size() == 1);
+    CHECK(short_of.violations[0].kind == tlor::ViolationKind::final_total);
+    CHECK(short_of.violations[0].day == 5);
+}
+
+TEST_CASE("rolling: an improved run still meets the final fill") {
+    auto o = with_final_fill(6, 7, 7);
+    o.weights.set("distance_m", 1.0);
+    o.weights.set("overflow_point_days", 1e6);
+    o.improve = tlor::MethodChoice{"shift_day", {}};
+    auto result = run_from(partly_full(), o);
+    CHECK(result.violations.empty());
+    CHECK(points_kg(result.end_state) <= 60);
+}
+
+TEST_CASE("rolling: call record holds the final fill settings") {
+    tlor::Report report;
+    auto o = with_final_fill(6, 3, 1);
+    o.final_fill.set("max_fill", 0.9);
+    (void)run_from(partly_full(), o, &report);
+    auto params = nlohmann::json::parse(report.to_json())["calls"][0]["params"];
+    CHECK(params["final_fill.enabled"] == true);
+    CHECK(params["final_fill.max_total_ratio"] == 1.0);
+    CHECK(params["final_fill.max_fill"] == 0.9);
+    CHECK(params["final_fill.below_threshold"] == true);
+}
+
+TEST_CASE("rolling: bad final fill parameters fail before any step") {
+    auto o = with_final_fill(6, 3, 1);
+    o.final_fill.set("max_fill", -1.0);
+    tlor::Report report;
+    CHECK(status_of([&] { (void)run_from(partly_full(), o, &report); }) == Status::invalid_param);
+    CHECK(nlohmann::json::parse(report.to_json())["calls"].empty());
+}
+
+TEST_CASE("rolling: closing collections move to earlier days when the trucks are full") {
+    auto inst = tlor::test::small_instance();
+    std::vector<std::uint8_t> available(14, 1);
+    available[10] = available[11] = 0;
+    available[13] = 0;
+    tlor::Fleet fleet(std::vector<tlor::Truck>(2, tlor::Truck{160, 3600}), 7, std::move(available));
+    auto result = tlor::run_rolling(inst, fleet, partly_full(), with_final_fill(6, 3, 1), nullptr, nullptr);
+    CHECK(result.violations.empty());
+    CHECK(points_kg(result.end_state) <= 60);
+    CHECK(std::ranges::equal(result.solution.plan().points(4), V{0, 1, 2, 3}));
+    CHECK(std::ranges::equal(result.solution.plan().points(6), V{0, 3}));
 }

@@ -14,6 +14,7 @@ def test_load_and_write(tmp_path):
     inst = tlor.Instance.load(TINY, TINY, service_time=TINY / "service_time.csv")
     assert inst.first_date == datetime.date(2023, 4, 14)
     assert inst.node_count == 5
+    assert tlor.State.initial(inst).level_kg.tolist() == [12, 50, 0, 0, 0]
     fleet = tlor.Fleet([1000], [28800], 3)
     result = tlor.run_rolling(inst, fleet, first=0, last=2, horizon=2, step=1, schedule="threshold",
                               route="nearest_neighbour")

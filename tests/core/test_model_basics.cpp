@@ -144,3 +144,24 @@ TEST_CASE("state: initial") {
     CHECK(s.level_kg == std::vector<double>{0, 0, 0});
     CHECK(s.last_collection == std::vector<tlor::Day>{-1, -1, -1});
 }
+
+TEST_CASE("state: initial levels from the instance") {
+    auto inst = tlor::test::small_instance();
+    CHECK(tlor::State::initial(inst).level_kg == std::vector<double>(6, 0.0));
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    inst.set_attribute(std::string(tlor::initial_level_attribute), {10, nan, 30, 40, 50, 60});
+    auto s = tlor::State::initial(inst);
+    CHECK(s.level_kg == std::vector<double>{10, 0, 30, 40, 0, 0});
+    CHECK(s.last_collection == std::vector<tlor::Day>(6, -1));
+}
+
+TEST_CASE("state: filled to a rate") {
+    auto inst = tlor::test::small_instance();
+    auto s = tlor::State::filled(inst, 0.25);
+    CHECK(s.level_kg == std::vector<double>{25, 25, 25, 25, 0, 0});
+    CHECK(s.last_collection == std::vector<tlor::Day>(6, -1));
+    CHECK(status_of([&] { (void)tlor::State::filled(inst, -0.1); }) == Status::invalid_argument);
+    CHECK(status_of([&] { (void)tlor::State::filled(inst, 1.5); }) == Status::invalid_argument);
+    CHECK(status_of([&] { (void)tlor::State::filled(inst, std::numeric_limits<double>::quiet_NaN()); }) ==
+          Status::invalid_argument);
+}

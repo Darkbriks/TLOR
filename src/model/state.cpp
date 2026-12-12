@@ -12,6 +12,32 @@ State State::initial(std::int32_t node_count) {
     return State{std::vector<double>(n, 0.0), std::vector<Day>(n, -1)};
 }
 
+State State::initial(const Instance& instance) {
+    State state = initial(instance.node_count());
+    const std::vector<double>* levels = instance.attribute(initial_level_attribute);
+    if (levels == nullptr) {
+        return state;
+    }
+    for (Node node = 0; node < instance.node_count(); ++node) {
+        const double level = (*levels)[static_cast<std::size_t>(node)];
+        if (instance.is_point(node) && !std::isnan(level)) {
+            state.level_kg[static_cast<std::size_t>(node)] = level;
+        }
+    }
+    return state;
+}
+
+State State::filled(const Instance& instance, double fill_rate) {
+    if (!(fill_rate >= 0 && fill_rate <= 1)) {
+        throw Error(Status::invalid_argument, "fill rate must be between 0 and 1, not " + std::to_string(fill_rate));
+    }
+    State state = initial(instance.node_count());
+    for (Node node : instance.active_points()) {
+        state.level_kg[static_cast<std::size_t>(node)] = fill_rate * instance.capacity(node);
+    }
+    return state;
+}
+
 void validate_state(const State& state, std::int32_t node_count, Day start_day) {
     const auto n = static_cast<std::size_t>(node_count < 0 ? 0 : node_count);
     if (state.level_kg.size() != n || state.last_collection.size() != n) {

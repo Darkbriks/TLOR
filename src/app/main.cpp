@@ -36,12 +36,15 @@ constexpr std::string_view usage =
     "usage: TLOR --tables DIR --maps DIR --out DIR --trucks N --truck-capacity-kg X --truck-max-work-s X\n"
     "            [--service-time FILE] [--first D] [--last D] [--horizon H] [--step K]\n"
     "            [--schedule NAME] [--route NAME] [--improve NAME]\n"
-    "            [--param schedule|route|improve|evaluation.NAME=VALUE]... [--weight NAME=VALUE]...\n"
-    "            [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
+    "            [--param schedule|route|improve|evaluation|final_fill.NAME=VALUE]... [--weight NAME=VALUE]...\n"
+    "            [--initial-fill data|RATE] [--weekends-off] [--report FILE] [--check-each-step] [--period N]\n"
     "   or: TLOR --config FILE\n"
     "D is a day index or a YYYY-MM-DD date. --period N repeats an N-day pattern over [first, last]; it excludes\n"
-    "--horizon, --step, --improve and --check-each-step. The --config FILE is a JSON object holding the same\n"
-    "options, named without their leading --; every other argument is then ignored.\n";
+    "--horizon, --step, --improve and --check-each-step. --initial-fill fills the containers on the first day from\n"
+    "inventory_boundaries.csv (data, the default) or to RATE, from 0 to 1, of their capacity. The final_fill\n"
+    "parameters (enabled, max_total_ratio, max_fill, below_threshold) bound the waste left after the last day.\n"
+    "The --config FILE is a JSON object holding the same options, named without their leading --; every other\n"
+    "argument is then ignored.\n";
 
 class UsageError : public std::runtime_error {
 public:
@@ -67,7 +70,9 @@ struct Options {
     std::optional<tlor::MethodChoice> improve;
     tlor::Params improve_params;
     tlor::Params evaluation;
+    tlor::Params final_fill;
     tlor::Params weights;
+    std::optional<double> initial_fill_rate;
     bool weekends_off = false;
     bool check_each_step = false;
 };
@@ -117,13 +122,25 @@ void add_param(Options& o, std::string_view text) {
                            : target == "route"      ? &o.route.params
                            : target == "improve"    ? &o.improve_params
                            : target == "evaluation" ? &o.evaluation
+                           : target == "final_fill" ? &o.final_fill
                                                     : nullptr;
     if (params == nullptr) {
-        throw UsageError("--param expects schedule|route|improve|evaluation.NAME=VALUE, not '" + std::string(text) +
-                         "'");
+        throw UsageError("--param expects schedule|route|improve|evaluation|final_fill.NAME=VALUE, not '" +
+                         std::string(text) + "'");
     }
     auto [name, value] = assignment("--param", text.substr(dot + 1));
     params->set(std::move(name), std::move(value));
+}
+
+std::optional<double> initial_fill_of(std::string_view text) {
+    if (text == "data") {
+        return std::nullopt;
+    }
+    const auto rate = tlor::io::parse_double(text);
+    if (!rate || !(*rate >= 0 && *rate <= 1)) {
+        throw UsageError("--initial-fill expects data or a fill rate from 0 to 1, not '" + std::string(text) + "'");
+    }
+    return rate;
 }
 
 Options parse(std::span<const std::string> args) {
@@ -180,6 +197,8 @@ Options parse(std::span<const std::string> args) {
         } else if (option == "--weight") {
             auto [name, weight] = assignment(option, value());
             o.weights.set(std::move(name), std::move(weight));
+        } else if (option == "--initial-fill") {
+            o.initial_fill_rate = initial_fill_of(value());
         } else if (option == "--weekends-off") {
             o.weekends_off = true;
         } else if (option == "--check-each-step") {
@@ -350,6 +369,7 @@ Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Flee
         options.route = o.route;
         options.weights = o.weights;
         options.evaluation = o.evaluation;
+        options.final_fill = o.final_fill;
         auto result = tlor::run_periodic(instance, fleet, initial, options, nullptr, report);
         return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
     }
@@ -363,9 +383,22 @@ Outcome solve(const Options& o, const tlor::Instance& instance, const tlor::Flee
     options.improve = o.improve;
     options.weights = o.weights;
     options.evaluation = o.evaluation;
+    options.final_fill = o.final_fill;
     options.check_each_step = o.check_each_step;
     auto result = tlor::run_rolling(instance, fleet, initial, options, nullptr, report);
     return {std::move(result.solution), std::move(result.evaluation), std::move(result.violations)};
+}
+
+tlor::State initial_state(const Options& o, const tlor::Instance& instance) {
+    if (o.initial_fill_rate) {
+        return tlor::State::filled(instance, *o.initial_fill_rate);
+    }
+    if (instance.attribute(tlor::initial_level_attribute) == nullptr) {
+        throw tlor::Error(tlor::Status::invalid_argument,
+                          "--initial-fill data needs inventory_boundaries.csv in " + tlor::io::shown(o.tables) +
+                              "; give a fill rate instead, such as --initial-fill 0 for empty containers");
+    }
+    return tlor::State::initial(instance);
 }
 
 int run(std::span<const std::string> args, const std::optional<std::filesystem::path>& config) {
@@ -381,11 +414,12 @@ int run(std::span<const std::string> args, const std::optional<std::filesystem::
         report.emplace();
         report->set_context("command_line", command_line(args));
         report->set_context("first_date", tlor::format_date(loaded.first_date));
+        report->set_context("initial_fill", o.initial_fill_rate ? number(*o.initial_fill_rate) : "data");
         if (config) {
             report->set_context("config", tlor::io::shown(*config));
         }
     }
-    const tlor::State initial = tlor::State::initial(instance.node_count());
+    const tlor::State initial = initial_state(o, instance);
     const Outcome result = solve(o, instance, fleet, initial, first, last, report ? &*report : nullptr);
     tlor::write_solution(o.out, instance, initial, result.solution, instance.demand(), loaded.first_date);
     if (report) {

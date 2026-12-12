@@ -116,6 +116,7 @@ Evaluation evaluate(const Instance& instance, const Fleet& fleet, const State& s
         indicators.values["collections"] = collections;
         indicators.values["mean_fill_at_collection"] = collections > 0 ? day_fill / collections : 0.0;
         fill_sum += day_fill;
+        double left = 0;
         for (Node point = 0; point < instance.node_count(); ++point) {
             if (!instance.is_point(point)) {
                 continue;
@@ -125,9 +126,14 @@ Evaluation evaluate(const Instance& instance, const Fleet& fleet, const State& s
                 indicators.values["overflow_point_days"] += 1;
                 indicators.values["overflow_kg_days"] += excess;
             }
+            if (!sim.was_collected(day, point)) {
+                left += sim.level(day, point);
+            }
         }
+        indicators.values["final_kg"] = left;
+        evaluation.total.values["final_kg"] = left;
         for (const auto& [name, value] : indicators.values) {
-            if (name != "mean_fill_at_collection" && name != "workload_imbalance_s") {
+            if (name != "mean_fill_at_collection" && name != "workload_imbalance_s" && name != "final_kg") {
                 evaluation.total.values[name] += value;
             }
         }

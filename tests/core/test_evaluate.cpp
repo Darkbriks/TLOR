@@ -27,7 +27,7 @@ TEST_CASE("evaluate: hand-computed week") {
     auto inst = tlor::test::small_instance();
     auto e = tlor::evaluate(inst, tlor::test::small_fleet(), tlor::State::initial(6), week_solution(), inst.demand(), {});
     CHECK(e.start_day == 0);
-    CHECK(e.total.values.size() == 14);
+    CHECK(e.total.values.size() == 15);
     CHECK(e.total.at("distance_m") == 250);
     CHECK(e.total.at("travel_s") == 25);
     CHECK(e.total.at("service_s") == 180);
@@ -48,7 +48,10 @@ TEST_CASE("evaluate: hand-computed week") {
     CHECK(e.per_day[0].at("distance_m") == 0);
     CHECK(e.per_day[0].at("mean_fill_at_collection") == 0);
     CHECK(e.per_day[6].at("overflow_point_days") == 3);
-    CHECK(e.per_day[2].values.size() == 14);
+    CHECK(e.per_day[2].values.size() == 15);
+    CHECK(e.per_day[0].at("final_kg") == 110);
+    CHECK(e.per_day[2].at("final_kg") == 240);
+    CHECK(e.total.at("final_kg") == 680);
     tlor::Params w;
     w.set("distance_m", 1.0);
     w.set("overflow_point_days", std::int64_t{1000});

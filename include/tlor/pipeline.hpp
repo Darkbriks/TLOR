@@ -42,6 +42,8 @@ struct RollingOptions {
     Params weights;
     /** @brief Evaluation parameters of the final evaluation. */
     Params evaluation;
+    /** @brief Bounds on the waste left after last_day, as FinalFill reads them; empty means its defaults. */
+    Params final_fill;
     /** @brief Whether to check the kept days after each step and count violations in the report. */
     bool check_each_step = false;
 };
@@ -61,6 +63,10 @@ struct RollingResult {
 /**
  * @brief Every step days: plans horizon days, routes them, improves them if asked, keeps the first step days and
  * advances the state with the realized demand (the predicted one when realized is null).
+ *
+ * Each plan reaching last_day is closed first: collections are added on its last working days, while the predicted
+ * loads fit the available trucks, until the points meet options.final_fill after last_day, the total being compared
+ * with the initial state. The final check reports what the realized demand still leaves above the bounds.
  */
 RollingResult run_rolling(const Instance& instance, const Fleet& fleet, const State& initial,
                           const RollingOptions& options, const Demand* realized, Report* report);
@@ -81,13 +87,15 @@ struct PeriodicOptions {
     Params weights;
     /** @brief Evaluation parameters of the final evaluation. */
     Params evaluation;
+    /** @brief Bounds on the waste left after last_day, as FinalFill reads them; empty means its defaults. */
+    Params final_fill;
 };
 
 /** @brief Outcome of a periodic run. */
 struct PeriodicResult {
     /** @brief The pattern: period days from first_day, routed with the largest load of any repetition. */
     Solution pattern;
-    /** @brief The pattern repeated from first_day to last_day, plan and routes. */
+    /** @brief The pattern repeated from first_day to last_day, plan and routes, closed to meet the final fill. */
     Solution solution;
     /** @brief Evaluation of the repeated solution with the realized demand. */
     Evaluation evaluation;
@@ -100,7 +108,8 @@ struct PeriodicResult {
 /**
  * @brief Plans a pattern of period days from first_day, routes each pattern day with the largest load it collects
  * in any repetition under the predicted demand, repeats plan and routes up to last_day, then checks and evaluates
- * the result with the realized demand (the predicted one when realized is null).
+ * the result with the realized demand (the predicted one when realized is null). The repeated plan is closed as in
+ * run_rolling, and the days that gain collections are routed on their own.
  *
  * Throws Status::invalid_argument when period is not in [1, last_day - first_day + 1] or when the fleet's
  * availability does not repeat with the period, truck by truck.

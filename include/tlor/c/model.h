@@ -82,6 +82,14 @@ TLOR_API const uint8_t *tlor_fleet_available(const tlor_fleet *fleet);
 /** @brief Builds a state; NULL arrays mean empty containers never collected. */
 TLOR_API tlor_status tlor_state_create(int32_t node_count, const double *level_kg, const int32_t *last_collection,
                                        tlor_state **out);
+/**
+ * @brief State whose points start from the instance's initial_level_kg attribute, never collected.
+ *
+ * Nodes without the attribute, or with NaN, start empty; this is the state a NULL state stands for.
+ */
+TLOR_API tlor_status tlor_state_initial(const tlor_instance *instance, tlor_state **out);
+/** @brief State whose points are all filled to fill_rate (from 0 to 1) times their capacity, never collected. */
+TLOR_API tlor_status tlor_state_filled(const tlor_instance *instance, double fill_rate, tlor_state **out);
 /** @brief Frees a state. */
 TLOR_API void tlor_state_destroy(tlor_state *state);
 /** @brief Number of nodes. */

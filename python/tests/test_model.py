@@ -42,6 +42,16 @@ def test_fleet_and_state(fleet, inst):
     assert custom.level_kg.tolist() == [5, 6]
 
 
+def test_initial_and_filled_states(inst):
+    inst.set_attribute("initial_level_kg", [10, float("nan"), 30, 40, 50, 60])
+    state = tlor.State.initial(inst)
+    assert state.level_kg.tolist() == [10, 0, 30, 40, 0, 0]
+    assert state.last_collection.tolist() == [-1] * 6
+    assert tlor.State.filled(inst, 0.25).level_kg.tolist() == [25, 25, 25, 25, 0, 0]
+    with pytest.raises(tlor.InvalidArgument):
+        tlor.State.filled(inst, 1.5)
+
+
 def test_plan_and_routes():
     plan = tlor.Plan(0, 2)
     plan.add(1, 3)

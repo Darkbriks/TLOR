@@ -176,6 +176,10 @@ TEST_CASE("capi: external schedule in run_rolling") {
     options.step = 1;
     options.schedule_method = "test_c_schedule";
     options.route_method = "nearest_neighbour";
+    tlor_params* final_fill = nullptr;
+    tlor_params_create(&final_fill);
+    tlor_params_set_bool(final_fill, "enabled", 0);
+    options.final_fill_params = final_fill;
     tlor_rolling_result* result = nullptr;
     REQUIRE(tlor_run_rolling(inst, fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_OK);
     const tlor_plan* plan = tlor_solution_plan(tlor_rolling_result_solution(result));
@@ -187,6 +191,7 @@ TEST_CASE("capi: external schedule in run_rolling") {
         CHECK(points[0] == 3);
     }
     tlor_rolling_result_destroy(result);
+    tlor_params_destroy(final_fill);
     tlor_unregister_method(TLOR_STEP_SCHEDULE, "test_c_schedule");
     tlor_fleet_destroy(fleet);
     tlor_instance_destroy(inst);

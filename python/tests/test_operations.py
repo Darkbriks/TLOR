@@ -80,12 +80,19 @@ def test_run_rolling(inst, fleet):
     assert result.violations == []
     assert result.solution.plan.days()[4] == [0, 2, 3]
     assert result.evaluation.total["overflow_point_days"] == 0
+    assert result.evaluation.total["final_kg"] == 0
     assert result.end_state.last_collection[3] == 6
+    loose = tlor.run_rolling(inst, fleet, first=0, last=6, horizon=3, step=1, schedule="threshold",
+                             route="nearest_neighbour", final_fill={"enabled": False})
+    assert loose.evaluation.total["final_kg"] > 0
+    with pytest.raises(tlor.InvalidParam):
+        tlor.run_rolling(inst, fleet, first=0, last=6, horizon=3, step=1, schedule="threshold",
+                         route="nearest_neighbour", final_fill={"max_fill": -1.0})
     realized = inst.demand_kg * 1.2
     stressed = tlor.run_rolling(inst, fleet, first=0, last=6, horizon=3, step=1, schedule="threshold",
                                 route="nearest_neighbour", realized_demand_kg=realized)
     assert stressed.violations
-    assert {v.kind for v in stressed.violations} <= {"overflow", "capacity"}
+    assert {v.kind for v in stressed.violations} <= {"overflow", "capacity", "final_fill", "final_total"}
 
 
 def test_run_periodic(inst):
@@ -94,6 +101,10 @@ def test_run_periodic(inst):
                                route=("nearest_neighbour", {}))
     pattern = result.pattern.plan.days()
     assert pattern == {0: [0, 3], 1: [2, 3], 2: [0, 3], 3: [1, 3]}
+    assert result.violations == []
+    assert result.evaluation.total["final_kg"] == 0
+    result = tlor.run_periodic(inst, fleet, first=0, last=6, period=4, schedule="frequency",
+                               route=("nearest_neighbour", {}), final_fill={"enabled": False})
     days = result.solution.plan.days()
     assert all(days.get(d, []) == pattern[d % 4] for d in range(7))
     assert result.violations == []

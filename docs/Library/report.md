@@ -54,8 +54,8 @@ The phases of the built-in pieces:
 
 | Where | Phases and counters |
 | --- | --- |
-| `run_rolling` | `schedule`, `route`, `improve` (when given), `simulate`, `check`, `evaluate` |
-| `run_periodic` | `schedule`, `tile_plan`, `loads`, `route`, `tile_routes`, `check`, `evaluate`, `simulate` |
+| `run_rolling` | `schedule`, `final_fill` (windows reaching the last day) with counter `final_fill_collections`, `route`, `improve` (when given), `simulate`, `check`, `evaluate` |
+| `run_periodic` | `schedule`, `tile_plan`, `loads`, `route`, `final_fill` with counter `final_fill_collections`, `tile_routes`, `route_final_fill` (when the closing added collections), `check`, `evaluate`, `simulate` |
 | `threshold` | `due_days`, counter `collections` |
 | `nearest_neighbour` | `construction`, counter `candidates_evaluated` |
 | `shift_day` | `initial_routing`, `search` with counters `moves_evaluated` and `moves_accepted` |
@@ -114,7 +114,9 @@ The report is one JSON file, schema version 1:
                  "schedule.threshold": 0.85, "schedule.use_point_threshold": true,
                  "route.criterion": "distance", "fleet.trucks": 6, "fleet.capacity_kg": 8000.0,
                  "fleet.max_work_s": 28800.0, "fleet.available_truck_days": 270,
-                 "evaluation.low_fill_threshold": 0.5},
+                 "evaluation.low_fill_threshold": 0.5, "final_fill.enabled": true,
+                 "final_fill.max_total_ratio": 1.0, "final_fill.max_fill": 1.0,
+                 "final_fill.below_threshold": true},
       "seed": null,
       "instance": {"nodes": 329, "active_points": 300, "days": 63, "trucks": 6},
       "status": "ok",
@@ -150,15 +152,15 @@ window planned again; the indicator (1099) counts those finally kept.
 
 | Field | Meaning |
 | --- | --- |
-| `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line` and `first_date`, and `config` when run with `--config` (then `command_line` is the command line the file stands for). |
+| `context` | The build (version, git commit, build type, compiler, OS), the start time in UTC, and your free `user` keys. `TLOR` adds `command_line`, `first_date` and `initial_fill` (`data` or the rate given), and `config` when run with `--config` (then `command_line` is the command line the file stands for). |
 | `phases`, `counters` (top level) | Phases and counters opened outside any call. |
-| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`, `periodic`) and method. For `rolling` and `periodic`, the methods joined with `+`, the run's own settings (`first_day`, `last_day`, then `horizon`, `step` and `check_each_step`, or `period`), and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, and `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present. |
+| `calls[].step`, `method` | The step (`schedule`, `route`, `improve`, `rolling`, `periodic`) and method. For `rolling` and `periodic`, the methods joined with `+`, the run's own settings (`first_day`, `last_day`, then `horizon`, `step` and `check_each_step`, or `period`), and the parameters prefixed with their step (`schedule.threshold`) plus `weight.<name>` for the weights, `fleet.trucks`, `fleet.capacity_kg` and `fleet.max_work_s` (or their `.min` and `.max` for a mixed fleet) and `fleet.available_truck_days` over the planned days, `evaluation.<name>` for the evaluation parameters, with `evaluation.low_fill_threshold` always present, and the four `final_fill.<name>` bounds, defaults included. |
 | `calls[].seed` | The `seed` parameter when the method has one, else `null`. |
 | `calls[].status` | `ok`, or the error name when the call failed. |
 | `calls[].wall_ns` | Duration of the whole call. |
 | `calls[].phases[]` | `name`, `count`, `total_ns`, `min_ns`, `max_ns`, `counters`, `children`. |
 | `calls[].series` | Reserved for time series of values (empty in version 1). |
-| `calls[].indicators` | The 14 indicators of the result, or `null` when the call produces none or failed. |
+| `calls[].indicators` | The 15 indicators of the result, or `null` when the call produces none or failed. |
 
 ## 5. Comparing runs
 

@@ -164,9 +164,10 @@ TEST_CASE("capi: evaluate and objective") {
     double objective = 0;
     REQUIRE(tlor_objective(total, weights, &objective) == TLOR_OK);
     CHECK(objective == 8250);
-    CHECK(tlor_indicator_count() == 14);
+    CHECK(tlor_indicator_count() == 15);
     CHECK(std::string(tlor_indicator_name(0)) == "distance_m");
-    CHECK(tlor_indicator_name(14) == nullptr);
+    CHECK(std::string(tlor_indicator_name(14)) == "final_kg");
+    CHECK(tlor_indicator_name(15) == nullptr);
     tlor_params_destroy(weights);
     tlor_evaluation_destroy(evaluation);
     tlor_solution_destroy(solution);
@@ -190,6 +191,7 @@ TEST_CASE("capi: check") {
     CHECK(std::string(v.message).size() > 0);
     CHECK(tlor_violations_get(violations, 1, &v) == TLOR_ERROR_INVALID_ARGUMENT);
     CHECK(std::string(tlor_violation_kind_name(99)) == "unknown");
+    CHECK(std::string(tlor_violation_kind_name(10)) == "final_total");
     tlor_violations_destroy(violations);
     tlor_solution_destroy(solution);
     tlor_plan_destroy(plan);
@@ -213,7 +215,24 @@ TEST_CASE("capi: run_rolling") {
                                 &overflow) == TLOR_OK);
     CHECK(overflow == 0);
     CHECK(tlor_state_last_collection(tlor_rolling_result_end_state(result))[3] == 6);
+    double left = -1;
+    REQUIRE(tlor_indicators_get(tlor_evaluation_total(tlor_rolling_result_evaluation(result)), "final_kg", &left) ==
+            TLOR_OK);
+    CHECK(left == 0);
     tlor_rolling_result_destroy(result);
+    tlor_params* final_fill = nullptr;
+    tlor_params_create(&final_fill);
+    tlor_params_set_bool(final_fill, "enabled", 0);
+    options.final_fill_params = final_fill;
+    REQUIRE(tlor_run_rolling(h.inst, h.fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_OK);
+    REQUIRE(tlor_indicators_get(tlor_evaluation_total(tlor_rolling_result_evaluation(result)), "final_kg", &left) ==
+            TLOR_OK);
+    CHECK(left > 0);
+    tlor_rolling_result_destroy(result);
+    tlor_params_set_double(final_fill, "max_fill", -1);
+    CHECK(tlor_run_rolling(h.inst, h.fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_ERROR_INVALID_PARAM);
+    tlor_params_destroy(final_fill);
+    options.final_fill_params = nullptr;
     options.horizon = 0;
     CHECK(tlor_run_rolling(h.inst, h.fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_ERROR_INVALID_ARGUMENT);
 }
@@ -240,7 +259,22 @@ TEST_CASE("capi: run_periodic") {
                                 &overflow) == TLOR_OK);
     CHECK(overflow == 0);
     CHECK(tlor_state_last_collection(tlor_periodic_result_end_state(result))[3] == 6);
+    double left = -1;
+    REQUIRE(tlor_indicators_get(tlor_evaluation_total(tlor_periodic_result_evaluation(result)), "final_kg", &left) ==
+            TLOR_OK);
+    CHECK(left == 0);
     tlor_periodic_result_destroy(result);
+    tlor_params* final_fill = nullptr;
+    tlor_params_create(&final_fill);
+    tlor_params_set_bool(final_fill, "enabled", 0);
+    options.final_fill_params = final_fill;
+    REQUIRE(tlor_run_periodic(inst, fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_OK);
+    REQUIRE(tlor_indicators_get(tlor_evaluation_total(tlor_periodic_result_evaluation(result)), "final_kg", &left) ==
+            TLOR_OK);
+    CHECK(left > 0);
+    tlor_periodic_result_destroy(result);
+    tlor_params_destroy(final_fill);
+    options.final_fill_params = nullptr;
     options.period = 8;
     CHECK(tlor_run_periodic(inst, fleet, nullptr, &options, nullptr, nullptr, &result) == TLOR_ERROR_INVALID_ARGUMENT);
     CHECK(tlor_periodic_result_pattern(nullptr) == nullptr);

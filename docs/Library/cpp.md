@@ -15,11 +15,12 @@ from C and from the `TLOR` program. The C++ interface lives in
 
 | Header | Holds |
 | --- | --- |
-| `tlor/instance.hpp`, `fleet.hpp`, `state.hpp`, `demand.hpp` | the model: `Instance` (built from `InstanceData`), `Fleet` of `Truck`s, `State`, `Demand` |
+| `tlor/instance.hpp`, `fleet.hpp`, `state.hpp`, `demand.hpp` | the model: `Instance` (built from `InstanceData`), `Fleet` of `Truck`s, `State` (with `State::initial(instance)` and `State::filled`), `Demand` |
+| `tlor/final_fill.hpp` | `FinalFill`, the bounds on the waste left after the last day, read from the final fill parameters |
 | `tlor/plan.hpp`, `routes.hpp`, `solution.hpp` | `Plan`, `Route`, `DayRoutes`, `Solution` |
 | `tlor/params.hpp` | `Params`, a map from names to `std::int64_t`, `double`, `bool` or `std::string` |
 | `tlor/steps.hpp` | `schedule`, `route`, `improve` |
-| `tlor/simulate.hpp`, `evaluate.hpp`, `check.hpp` | `simulate` and `day_loads`, `evaluate` and `objective`, `check` |
+| `tlor/simulate.hpp`, `evaluate.hpp`, `check.hpp` | `simulate` and `day_loads`, `evaluate` and `objective`, `check` (which also checks a `FinalFill` when given one) |
 | `tlor/pipeline.hpp` | `RollingOptions`, `run_rolling`, `PeriodicOptions`, `PeriodicResult`, `run_periodic` |
 | `tlor/registry.hpp` | `Registry`, `MethodInfo`, `ParamSpec`, the request structs |
 | `tlor/report.hpp` | `Report`, the `Phase` guard and `count` |
@@ -68,7 +69,7 @@ int main() {
         options.weights.set("overflow_point_days", 1e6);
 
         tlor::Report report;
-        const auto initial = tlor::State::initial(inst.node_count());
+        const auto initial = tlor::State::initial(inst);
         const auto result = tlor::run_rolling(inst, fleet, initial, options, nullptr, &report);
 
         std::cout << result.evaluation.total.at("distance_m") << " m, " << result.violations.size()

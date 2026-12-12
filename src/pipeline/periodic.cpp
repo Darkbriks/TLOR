@@ -39,28 +39,34 @@ void validate(const Instance& instance, const Fleet& fleet, const State& initial
 }
 
 Params recorded(const PeriodicOptions& o, const Params& schedule_params, const Params& route_params,
-                const Fleet& fleet) {
+                const FinalFill& final_fill, const Fleet& fleet) {
     Params p;
     p.set("first_day", std::int64_t{o.first_day});
     p.set("last_day", std::int64_t{o.last_day});
     p.set("period", std::int64_t{o.period});
     detail::prefixed(p, "schedule.", schedule_params);
     detail::prefixed(p, "route.", route_params);
-    detail::record_shared(p, o.weights, o.evaluation, fleet, o.first_day, o.last_day);
+    detail::record_shared(p, o.weights, o.evaluation, final_fill, fleet, o.first_day, o.last_day);
     return p;
 }
 
 class Periodic {
 public:
     Periodic(const Instance& instance, const Fleet& fleet, const State& initial, const PeriodicOptions& options,
-             const Demand& actual, Report* report)
-        : instance_(instance), fleet_(fleet), initial_(initial), o_(options), actual_(actual), report_(report),
-          days_(options.last_day - options.first_day + 1) {}
+             const FinalFill& final_fill, const Demand& actual, Report* report)
+        : instance_(instance), fleet_(fleet), initial_(initial), o_(options), final_fill_(final_fill),
+          actual_(actual), report_(report), days_(options.last_day - options.first_day + 1) {}
 
     PeriodicResult run() {
         Solution pattern(plan_pattern());
         Plan plan = tile_plan(pattern.plan());
         route_pattern(pattern, largest_loads(plan));
+        std::vector<Day> closed;
+        if (final_fill_.enabled) {
+            Phase phase(report_, "final_fill");
+            closed = detail::meet_final_fill(instance_, fleet_, initial_, plan, final_fill_,
+                                             final_fill_.total_limit_kg(instance_, initial_), report_);
+        }
         Solution solution(std::move(plan));
         {
             Phase phase(report_, "tile_routes");
@@ -73,10 +79,11 @@ public:
                 solution.set_routes(std::move(copy));
             }
         }
+        route_closed(solution, closed);
         std::vector<Violation> violations;
         {
             Phase phase(report_, "check");
-            violations = check(instance_, fleet_, initial_, solution, actual_);
+            violations = check(instance_, fleet_, initial_, solution, actual_, &final_fill_);
         }
         Evaluation evaluation;
         {
@@ -125,6 +132,19 @@ private:
         return largest;
     }
 
+    void route_closed(Solution& solution, const std::vector<Day>& days) {
+        if (days.empty()) {
+            return;
+        }
+        Phase phase(report_, "route_final_fill");
+        const Plan& plan = solution.plan();
+        const SimulationResult sim = simulate(instance_, initial_, o_.first_day, days_, plan, instance_.demand());
+        for (Day day : days) {
+            solution.set_routes(route(instance_, fleet_, day, plan.points(day), day_loads(sim, plan, day),
+                                      o_.route.name, o_.route.params, o_.weights, report_));
+        }
+    }
+
     void route_pattern(Solution& pattern, const std::vector<std::vector<double>>& loads) {
         Phase phase(report_, "route");
         for (std::int32_t k = 0; k < o_.period; ++k) {
@@ -143,6 +163,7 @@ private:
     const Fleet& fleet_;
     const State& initial_;
     const PeriodicOptions& o_;
+    const FinalFill& final_fill_;
     const Demand& actual_;
     Report* report_;
     std::int32_t days_;
@@ -157,13 +178,14 @@ PeriodicResult run_periodic(const Instance& instance, const Fleet& fleet, const 
     const Params schedule_params =
         validate_params(registry.info(Step::schedule, options.schedule.name), options.schedule.params);
     const Params route_params = validate_params(registry.info(Step::route, options.route.name), options.route.params);
+    const FinalFill final_fill = FinalFill::from_params(options.final_fill);
     const Demand& actual = realized != nullptr ? *realized : instance.demand();
-    return detail::driver_call(report,
-                               CallInfo{"periodic", options.schedule.name + "+" + options.route.name,
-                                        recorded(options, schedule_params, route_params, fleet),
-                                        {instance.node_count(), instance.active_point_count(), instance.day_count(),
-                                         fleet.truck_count()}},
-                               [&] { return Periodic(instance, fleet, initial, options, actual, report).run(); });
+    return detail::driver_call(
+        report,
+        CallInfo{"periodic", options.schedule.name + "+" + options.route.name,
+                 recorded(options, schedule_params, route_params, final_fill, fleet),
+                 {instance.node_count(), instance.active_point_count(), instance.day_count(), fleet.truck_count()}},
+        [&] { return Periodic(instance, fleet, initial, options, final_fill, actual, report).run(); });
 }
 
 }

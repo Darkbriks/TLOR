@@ -94,7 +94,7 @@ def test_python_schedule_in_rolling(inst, fleet):
     tlor.register_method("schedule", "py_three", point_three)
     try:
         result = tlor.run_rolling(inst, fleet, first=0, last=2, horizon=3, step=1, schedule="py_three",
-                                  route="nearest_neighbour")
+                                  route="nearest_neighbour", final_fill={"enabled": False})
         assert result.solution.plan.days() == {0: [3], 1: [3], 2: [3]}
     finally:
         tlor.unregister_method("schedule", "py_three")

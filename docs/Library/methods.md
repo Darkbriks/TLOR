@@ -234,22 +234,31 @@ With `s` the start day, `P` the horizon and `u` the request's
    `max_days` attribute is set, `g` is at most its integer part.
 3. For each working day as a first visit, the method jumps each time to the
    **latest working day at most `g` days ahead**, until the gap back to the
-   first visit of the next repetition is at most `g`. It keeps the visit sets
-   with the fewest visits. Every point is visited at least once per pattern.
-4. A point for which no first visit works (one day of demand already above
+   first visit of the next repetition is at most `g`. Every point is visited
+   at least once per pattern.
+4. The **start state** decides how long the first visit can wait: from the
+   point's `level_kg`, adding the predicted demand day by day, the first
+   visit must come before the level passes `threshold × capacity_kg`, and,
+   when `max_days` is set, at most `max_days` days after its
+   `last_collection`. Among the visit sets whose first visit is in time, the
+   method keeps those with the fewest visits; when none is in time (a point
+   already over its limit on the first day), those whose first visit is the
+   earliest.
+5. A point for which no first visit works (one day of demand already above
    its limit, or a gap that the days off make too long, such as Friday to
    Monday) is **unservable**: it is collected on every working day.
-5. Points are taken by **decreasing mean daily demand** over `[s, u]`. Each
+6. Points are taken by **decreasing mean daily demand** over `[s, u]`. Each
    visit adds to its day the point's mean daily demand times the gap before
    it. Among its visit sets, a point takes the one whose most loaded visited
    day, after adding, is the lightest; then the one with the lighter total on
    its visited days; then the one with the earliest first visit.
 
-It ignores the start state: the pattern aims at the steady state, and the
-first repetition starts from whatever the containers hold. It ignores the
-fleet's capacity too, so a pattern day can be more than the trucks can do.
-Called outside the periodic driver it still returns a pattern, which is
-seldom useful in a rolling run.
+The gaps aim at the steady state, and the start state only chooses where
+each point's visits fall in the pattern, so the first repetition does not
+overflow. It ignores the fleet's capacity, so a pattern day can be more than
+the trucks can do. Called outside the periodic driver it still returns a
+pattern that visits every point: in a rolling run, whose last windows shrink
+to a few days, the last days then collect nearly every point.
 
 Report phases and counters: `gaps` with `unservable_points`, then `assign`
 with `collections`.

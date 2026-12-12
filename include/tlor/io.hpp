@@ -25,7 +25,7 @@ std::string format_date(std::chrono::sys_days date);
 
 /** @brief Where load_instance finds the data files. */
 struct LoadOptions {
-    /** @brief Directory holding active_points.csv, daily_demand.csv and point_policy.csv. */
+    /** @brief Directory holding active_points.csv, daily_demand.csv, point_policy.csv and inventory_boundaries.csv. */
     std::filesystem::path tables_dir;
     /** @brief Directory holding distances.json and durations.json. */
     std::filesystem::path map_data_dir;
@@ -43,7 +43,12 @@ struct LoadedInstance {
     std::chrono::sys_days first_date;
 };
 
-/** @brief Loads an instance from the project files; missing files are io_error, malformed ones invalid_argument. */
+/**
+ * @brief Loads an instance from the project files; missing files are io_error, malformed ones invalid_argument.
+ *
+ * When tables_dir holds inventory_boundaries.csv, its initial_inventory_kg column becomes the initial_level_kg
+ * attribute (NaN for points it does not list), which State::initial(const Instance&) starts from.
+ */
 LoadedInstance load_instance(const LoadOptions& options);
 
 /** @brief Writes one day's routes as a JSON list of node lists, each starting and ending at the depot. */

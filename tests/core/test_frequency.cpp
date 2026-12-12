@@ -117,3 +117,23 @@ TEST_CASE("frequency: every circular gap holds and the result is deterministic")
     }
     CHECK(run(inst, fleet, 7) == plan);
 }
+
+TEST_CASE("frequency: a point that starts nearly full is visited before it passes its threshold") {
+    auto inst = tlor::test::small_instance();
+    auto start = tlor::State::initial(6);
+    start.level_kg[1] = 70;
+    auto plan = tlor::schedule(inst, fleet_with_days_off({}), start, 0, 4, "frequency", none, none, nullptr, 6);
+    CHECK(days_of(plan, 1) == V{0});
+    CHECK(days_of(run(inst, fleet_with_days_off({}), 4), 1) == V{3});
+}
+
+TEST_CASE("frequency: the last collection counts against max_days") {
+    auto inst = tlor::test::small_instance();
+    inst.set_attribute("max_days", {NAN, 4, NAN, NAN, NAN, NAN});
+    auto start = tlor::State::initial(6);
+    start.last_collection[1] = 0;
+    auto plan = tlor::schedule(inst, fleet_with_days_off({}), start, 2, 4, "frequency", none, none, nullptr, 6);
+    const auto days = days_of(plan, 1);
+    REQUIRE_FALSE(days.empty());
+    CHECK(days.front() <= 4);
+}

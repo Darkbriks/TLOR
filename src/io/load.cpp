@@ -1,15 +1,18 @@
 #include <tlor/io.hpp>
 
 #include <tlor/error.hpp>
+#include <tlor/state.hpp>
 
 #include "io/csv.hpp"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <limits>
 #include <map>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -169,15 +172,19 @@ std::vector<double> read_service(const std::filesystem::path& file, std::int32_t
     return service;
 }
 
-std::vector<double> read_thresholds(const std::filesystem::path& file, std::int32_t node_count) {
+std::vector<double> read_point_values(const std::filesystem::path& file, std::string_view name,
+                                      std::int32_t node_count, bool non_negative) {
     const auto table = io::CsvTable::read(file);
     const auto id = table.column("point_id");
-    const auto threshold = table.column("threshold");
+    const auto column = table.column(name);
     std::vector<double> values(static_cast<std::size_t>(node_count), std::numeric_limits<double>::quiet_NaN());
     for (std::size_t row = 0; row < table.row_count(); ++row) {
         const auto node = point_id(table, row, id, node_count);
-        values[static_cast<std::size_t>(node)] =
-            table.number_or(row, threshold, std::numeric_limits<double>::quiet_NaN());
+        const double value = table.number_or(row, column, std::numeric_limits<double>::quiet_NaN());
+        if (non_negative && !std::isnan(value) && !(value >= 0 && std::isfinite(value))) {
+            invalid(table.where(row, column) + ": expected a finite non-negative number");
+        }
+        values[static_cast<std::size_t>(node)] = value;
     }
     return values;
 }
@@ -195,7 +202,13 @@ LoadedInstance load_instance(const LoadOptions& options) {
     auto service = read_service(service_file, points.count);
     std::vector<double> thresholds;
     if (options.load_point_policy) {
-        thresholds = read_thresholds(options.tables_dir / "point_policy.csv", points.count);
+        thresholds = read_point_values(options.tables_dir / "point_policy.csv", "threshold", points.count, false);
+    }
+    std::vector<double> initial_levels;
+    const auto inventory_file = options.tables_dir / "inventory_boundaries.csv";
+    const bool has_initial_levels = std::filesystem::exists(inventory_file);
+    if (has_initial_levels) {
+        initial_levels = read_point_values(inventory_file, "initial_inventory_kg", points.count, true);
     }
     Instance instance(InstanceData{
         .node_count = points.count,
@@ -210,6 +223,9 @@ LoadedInstance load_instance(const LoadOptions& options) {
     });
     if (options.load_point_policy) {
         instance.set_attribute("threshold", std::move(thresholds));
+    }
+    if (has_initial_levels) {
+        instance.set_attribute(std::string(initial_level_attribute), std::move(initial_levels));
     }
     return {std::move(instance), demand.first_date};
 }

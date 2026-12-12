@@ -19,6 +19,8 @@ std::string_view to_string(ViolationKind kind) {
         case ViolationKind::truck_unavailable: return "truck_unavailable";
         case ViolationKind::overflow: return "overflow";
         case ViolationKind::max_days: return "max_days";
+        case ViolationKind::final_fill: return "final_fill";
+        case ViolationKind::final_total: return "final_total";
     }
     return "unknown";
 }
@@ -28,9 +30,9 @@ namespace {
 class Checker {
 public:
     Checker(const Instance& instance, const Fleet& fleet, const State& start, const Solution& solution,
-            const Demand& demand)
-        : instance_(instance), fleet_(fleet), solution_(solution), demand_(demand), level_(start.level_kg),
-          last_(start.last_collection) {
+            const Demand& demand, const FinalFill* final_fill)
+        : instance_(instance), fleet_(fleet), solution_(solution), demand_(demand), final_fill_(final_fill),
+          level_(start.level_kg), last_(start.last_collection) {
         const auto n = static_cast<std::size_t>(instance.node_count());
         const Plan& plan = solution.plan();
         validate_state(start, instance.node_count(), plan.start());
@@ -42,6 +44,9 @@ public:
             max_days_ = *max_days;
         }
         flagged_.assign(n, false);
+        if (final_fill != nullptr) {
+            total_limit_ = final_fill->total_limit_kg(instance, start);
+        }
     }
 
     std::vector<Violation> run() {
@@ -49,6 +54,9 @@ public:
         for (Day day = plan.start(); day < plan.end(); ++day) {
             std::map<Node, double> collected = advance(day);
             check_day(day, collected);
+        }
+        if (final_fill_ != nullptr && plan.horizon() > 0) {
+            check_final(plan.end() - 1);
         }
         return std::move(violations_);
     }
@@ -100,6 +108,25 @@ private:
             add(ViolationKind::max_days, day, -1, node,
                 "point " + std::to_string(node) + " went more than " + std::to_string(limit) + " days without collection");
             flagged_[at] = !planned;
+        }
+    }
+
+    void check_final(Day day) {
+        double total = 0;
+        for (Node point : instance_.active_points()) {
+            const double level = level_[static_cast<std::size_t>(point)];
+            const double limit = final_fill_->point_limit_kg(instance_, point);
+            if (level > limit) {
+                add(ViolationKind::final_fill, day, -1, point,
+                    "point " + std::to_string(point) + " is left with " + std::to_string(level) + " kg for a limit of " +
+                        std::to_string(limit) + " kg");
+            }
+            total += level;
+        }
+        if (total > total_limit_) {
+            add(ViolationKind::final_total, day, -1, -1,
+                "the points are left with " + std::to_string(total) + " kg for a limit of " +
+                    std::to_string(total_limit_) + " kg");
         }
     }
 
@@ -206,6 +233,8 @@ private:
     const Fleet& fleet_;
     const Solution& solution_;
     const Demand& demand_;
+    const FinalFill* final_fill_;
+    double total_limit_ = 0;
     std::vector<double> level_;
     std::vector<Day> last_;
     std::vector<double> max_days_;
@@ -216,8 +245,8 @@ private:
 }
 
 std::vector<Violation> check(const Instance& instance, const Fleet& fleet, const State& start,
-                             const Solution& solution, const Demand& demand) {
-    return Checker(instance, fleet, start, solution, demand).run();
+                             const Solution& solution, const Demand& demand, const FinalFill* final_fill) {
+    return Checker(instance, fleet, start, solution, demand, final_fill).run();
 }
 
 }

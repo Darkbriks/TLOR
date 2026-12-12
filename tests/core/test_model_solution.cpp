@@ -54,7 +54,7 @@ TEST_CASE("solution: routes per day") {
 }
 
 TEST_CASE("indicators: names and lookup") {
-    CHECK(tlor::indicator_names.size() == 14);
+    CHECK(tlor::indicator_names.size() == 15);
     CHECK(tlor::is_indicator_name("overflow_kg_days"));
     CHECK_FALSE(tlor::is_indicator_name("distance_km"));
     tlor::Indicators i{{{"distance_m", 250.0}}};

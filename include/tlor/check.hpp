@@ -8,6 +8,7 @@
 #pragma once
 
 #include <tlor/demand.hpp>
+#include <tlor/final_fill.hpp>
 #include <tlor/fleet.hpp>
 #include <tlor/instance.hpp>
 #include <tlor/solution.hpp>
@@ -31,6 +32,8 @@ enum class ViolationKind {
     truck_unavailable,
     overflow,
     max_days,
+    final_fill,
+    final_total,
 };
 
 /** @brief Name of a violation kind, such as "overflow". */
@@ -54,8 +57,10 @@ struct Violation {
  * @brief Every violation of a solution, with the given start state and demand.
  *
  * Levels follow the fill convention: each day the day's demand is added, then a point planned that day is emptied.
+ * With final_fill, the levels after the plan's last day are also held to its bounds: a point above its limit is a
+ * final_fill violation, a total above the limit a final_total one, both dated on the last day.
  */
 std::vector<Violation> check(const Instance& instance, const Fleet& fleet, const State& start,
-                             const Solution& solution, const Demand& demand);
+                             const Solution& solution, const Demand& demand, const FinalFill* final_fill = nullptr);
 
 }

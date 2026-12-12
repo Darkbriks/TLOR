@@ -58,6 +58,7 @@ class RollingOptions(ctypes.Structure):
         ("weights", c_void_p),
         ("evaluation_params", c_void_p),
         ("check_each_step", c_int),
+        ("final_fill_params", c_void_p),
     ]
 
 
@@ -72,6 +73,7 @@ class PeriodicOptions(ctypes.Structure):
         ("route_params", c_void_p),
         ("weights", c_void_p),
         ("evaluation_params", c_void_p),
+        ("final_fill_params", c_void_p),
     ]
 
 
@@ -125,6 +127,8 @@ _SIGNATURES = {
     "tlor_fleet_max_work_s": (PD, [H]),
     "tlor_fleet_available": (PU8, [H]),
     "tlor_state_create": (STATUS, [c_int32, PD, PI32, PH]),
+    "tlor_state_initial": (STATUS, [H, PH]),
+    "tlor_state_filled": (STATUS, [H, c_double, PH]),
     "tlor_state_destroy": (None, [H]),
     "tlor_state_node_count": (c_int32, [H]),
     "tlor_state_level_kg": (PD, [H]),
