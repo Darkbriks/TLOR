@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.2.0...tlor-library-v0.3.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* a NULL state in C, and state=None or State.initial in Python, now stand for the instance's initial levels instead of empty containers; TLOR starts from the data unless given --initial-fill 0.
+
+### Features
+
+* add release binaries workflow and packaging configuration ([#23](https://github.com/Darkbriks/TLOR/issues/23)) ([ada08c7](https://github.com/Darkbriks/TLOR/commit/ada08c71dd64df4534a7bc2cb4f5b2153f81b4fd))
+* initial and final fill ([#25](https://github.com/Darkbriks/TLOR/issues/25)) ([3b9d9e0](https://github.com/Darkbriks/TLOR/commit/3b9d9e06949612f8a098e84333a609914be2ce45))
+
 ## [0.2.0](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.1.2...tlor-library-v0.2.0) (2026-12-11)
 
 
