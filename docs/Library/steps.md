@@ -197,8 +197,8 @@ flowchart TD
   The last repetition is cut at `last`. `period` must be between 1 and the
   number of planned days.
 - The schedule method receives `repeat_until = last`, so it knows its plan is
-  a pattern; [`frequency`](../methods/#6-frequency-schedule) is built for
-  that. A method that ignores `repeat_until`, such as `threshold`, plans the
+  a pattern; [`frequency`](../methods/#6-frequency-schedule) and
+  [`week_policy`](../methods/#7-week_policy-schedule) are built for that. A method that ignores `repeat_until`, such as `threshold`, plans the
   first `period` days as if nothing came after them.
 - Each pattern day is routed once, with the **largest** mass each point
   collects on that day in any repetition under the forecast, so the routes

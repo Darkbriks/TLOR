@@ -1,20 +1,18 @@
 ---
 title: Built-in methods
-description: The methods shipped with the library, threshold, nearest_neighbour, greedy, shift_day, insert_nearby and frequency, their exact rules and their parameters.
+description: The methods shipped with the library, their exact rules and their parameters.
 sidebar:
   order: 4
 ---
 
-The library ships one reference method per step, plus a second route
-method, `greedy`, a second improve method, `insert_nearby`, and `frequency`,
-a schedule method for the periodic driver. Together they give a complete, checkable solution on the
-real data, serve as the baseline other methods are compared with, and show
-how a method is written. The owners of the schedule, routing and improvement
-roles take them over: tune them, replace them, or add better methods next to
-them.
+The library ships some reference methods per step. Together they give a
+complete, checkable solution on the real data, serve as the baseline other
+methods are compared with, and show how a method is written. The owners of
+the schedule, routing and improvement roles take them over: tune them,
+replace them, or add better methods next to them.
 
-All six are deterministic: the same inputs and parameters give the same
-result, and ties are broken by the smaller node index.
+All of them are deterministic: the same inputs and parameters give the same
+result. Ties are broken by the smaller node index or `seed`.
 
 To list the methods of a step and their parameters at run time, including
 those registered by other people:
@@ -263,7 +261,69 @@ to a few days, the last days then collect nearly every point.
 Report phases and counters: `gaps` with `unservable_points`, then `assign`
 with `collections`.
 
-## 7. Choosing parameters
+## 7. `week_policy` (schedule)
+
+Alex's weekly pattern, solved with CP-SAT (OR-Tools). It plans one week in
+which every point has fixed collection days, on the days the fleet works,
+and repeats it over the horizon. Unlike `frequency`, it looks at where the
+points are: it puts points close to each other on the same day.
+
+| Parameter | Type | Default | Bounds | Meaning |
+| --- | --- | --- | --- | --- |
+| `threshold` | double | `0.85` | `(0, 1]` | Fill rate a point must not exceed. |
+| `use_point_threshold` | bool | `true` | | Use the instance's `threshold` attribute for the points where it is set, instead of the parameter. |
+| `reproducibility` | bool | `true` | | When true, the same inputs and seed give the same week; when false, CP-SAT runs on the clock and may give different weeks. |
+| `time_limit_s` | double | `30` | `> 0` | Time CP-SAT may search, in seconds of deterministic time when `reproducibility` is true, or of wall-clock time when false. |
+| `seed` | int | `0` | `[0, 2³¹ − 1]` | Seed of CP-SAT's random choices. |
+
+From the command line: `--param schedule.time_limit_s=60 --param schedule.seed=7`.
+
+### 7.1 The model
+
+The class `weekPolicy` takes a distance matrix `D` between the points; for
+each point, `dur_max`, the largest number of days in a row it may go without
+a visit; the number of working days of the week, 5 or 7; the time limit; and
+the seed. It builds one CP-SAT model:
+
+1. A boolean `x[d][p]` for each day `d` of the week (0 is Monday) and each
+   point `p`, true when `p` is collected that day. With 5 working days,
+   Saturday and Sunday are fixed to false.
+2. **Service**: every window of `dur_max[p] + 1` consecutive days, counted
+   around the week (Sunday is followed by Monday), holds at least one visit
+   of `p`.
+3. **Objective**, three levels, each weighted so that it always outweighs
+   all the levels below it:
+   1. the fewest visits in the week;
+   2. then the fewest points on the busiest day (a number of points, not of
+      kilograms);
+   3. then the smallest sum of `D[a][b]` over the pairs of points `a < b`
+      collected on the same day. A boolean `y` per pair and day is forced to
+      1 when both points are collected that day.
+4. CP-SAT searches with the seed, in **interleaved** mode: its parallel
+   search runs in fixed batches of tasks, so the result does not depend on
+   which thread finishes first. It stops after `time_limit_s` of
+   **deterministic time**, a count of the work done rather than a reading of
+   the clock, and keeps the best week found. When it finds none, the method
+   fails with `infeasible`.
+
+### 7.2 Limits and results
+
+It ignores the start state, like `frequency`, and the fleet's capacity and
+work time: it balances the number of points per day, not their weight.
+
+It can be reproducible: the same inputs and seed give the same plan, whatever
+the load of the machine. Another seed gives another week, with the same
+number of visits. OR-Tools states that the interleaved search does not
+depend on the number of threads; whether two operating systems give the
+same week has not been checked.
+
+The deterministic time is only close to seconds: on the real data, a limit
+of 10 took 15 s and a limit of 30 took 37 s with weekends off, 56 s with a
+truck every day. This suits the periodic driver; a rolling run plans again
+at every step, which takes about 40 minutes over 63 days with `step` 1 and
+the default limit.
+
+## 8. Choosing parameters
 
 Parameters are checked before the method runs: an unknown name, a wrong type
 or a value out of bounds fails with `invalid_param`, and the message names
