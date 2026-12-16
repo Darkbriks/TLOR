@@ -94,6 +94,10 @@ tlor::Plan run(const tlor::Instance& inst, const tlor::Fleet& fleet, std::int32_
                           report, until);
 }
 
+tlor::Plan run2(const tlor::Instance& inst, const tlor::Fleet& fleet) {
+    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, 7, "week_policy2", none, none, nullptr, 6);
+}
+
 std::vector<tlor::Day> days_of(const tlor::Plan& plan, tlor::Node point) {
     std::vector<tlor::Day> found;
     for (tlor::Day d = plan.start(); d < plan.end(); ++d) {
@@ -134,6 +138,21 @@ TEST_CASE("week_policy: example of the original program") {
         CHECK(longest_cyclic_gap(visits) <= dur_max[static_cast<std::size_t>(point)] + 1);
     }
     CHECK(plan.collection_count() == 14);
+}
+
+TEST_CASE("week_policy2: minimizes the maximum number of tasks per day") {
+    const std::vector<int> dur_max{3, 2, 4, 3, 2, 4};
+    const auto plan = run2(alex_instance(), weekends_from_monday());
+    int maximum_daily_tasks = 0;
+    for (tlor::Day day = 0; day < 5; ++day) {
+        maximum_daily_tasks = std::max(maximum_daily_tasks, static_cast<int>(plan.points(day).size()));
+    }
+    CHECK(maximum_daily_tasks == 3);
+    CHECK(plan.points(5).empty());
+    CHECK(plan.points(6).empty());
+    for (int point = 0; point < points; ++point) {
+        CHECK(longest_cyclic_gap(days_of(plan, point)) <= dur_max[static_cast<std::size_t>(point)] + 1);
+    }
 }
 
 TEST_CASE("week_policy: the two days off follow the fleet") {
