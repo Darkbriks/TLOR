@@ -82,11 +82,28 @@ TEST_CASE("io: loads the tiny fixture") {
     REQUIRE(i.attribute("threshold") != nullptr);
     CHECK((*i.attribute("threshold"))[0] == doctest::Approx(0.9));
     CHECK(std::isnan((*i.attribute("threshold"))[2]));
+    CHECK(i.attribute("cluster_id") == nullptr);
     REQUIRE(i.attribute(tlor::initial_level_attribute) != nullptr);
     CHECK((*i.attribute(tlor::initial_level_attribute))[0] == 12);
     CHECK((*i.attribute(tlor::initial_level_attribute))[1] == 50);
     CHECK(std::isnan((*i.attribute(tlor::initial_level_attribute))[2]));
     CHECK(tlor::format_date(loaded.first_date) == "2023-04-14");
+}
+
+TEST_CASE("io: loads optional point cluster ids by point id") {
+    TempDir tmp;
+    copy_tiny(tmp.path());
+    write_file(tmp.path() / "active_points.csv",
+               "point_id;capacity_kg;is_depot;active;cluster_id\n"
+               "0;30;False;True;2\n1;200;False;True;1\n2;50;False;True;2\n"
+               "3;;False;False;\n4;;True;False;\n");
+    const auto loaded = tlor::load_instance(options_for(tmp.path()));
+    const auto* clusters = loaded.instance.attribute("cluster_id");
+    REQUIRE(clusters != nullptr);
+    CHECK((*clusters)[0] == 2);
+    CHECK((*clusters)[1] == 1);
+    CHECK((*clusters)[2] == 2);
+    CHECK(std::isnan((*clusters)[4]));
 }
 
 TEST_CASE("io: initial levels are optional") {

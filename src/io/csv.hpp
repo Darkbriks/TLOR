@@ -23,6 +23,7 @@ public:
     static CsvTable read(const std::filesystem::path& file);
 
     [[nodiscard]] std::size_t column(std::string_view name) const;
+    [[nodiscard]] std::optional<std::size_t> find_column(std::string_view name) const noexcept;
     [[nodiscard]] std::size_t row_count() const noexcept;
     [[nodiscard]] std::string_view cell(std::size_t row, std::size_t column) const;
     [[nodiscard]] double number(std::size_t row, std::size_t column) const;

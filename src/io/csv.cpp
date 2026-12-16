@@ -137,6 +137,15 @@ std::size_t CsvTable::column(std::string_view name) const {
     invalid(file_ + " has no column '" + std::string(name) + "'");
 }
 
+std::optional<std::size_t> CsvTable::find_column(std::string_view name) const noexcept {
+    for (std::size_t i = 0; i < header_.size(); ++i) {
+        if (header_[i] == name) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
 std::size_t CsvTable::row_count() const noexcept { return rows_.size(); }
 
 std::string_view CsvTable::cell(std::size_t row, std::size_t column) const { return rows_.at(row).at(column); }
