@@ -1,10 +1,10 @@
 # Role 1 — Data Tables and Column Guide
 
-This package contains the seven CSV tables produced for Role 1, together with a bilingual, machine-readable data dictionary.
+This package contains the CSV tables produced for Role 1, together with a bilingual, machine-readable data dictionary.
 
 ## Package contents
 
-- `tables/`: the seven shareable CSV tables.
+- `tables/`: the shareable CSV tables.
 - `original/`: read-only source files supplied with the project.
 - `documentation/`: one bilingual English/French column guide per table.
 - `COLUMN_DICTIONARY_EN_FR.csv`: one row per table/column, with type, unit, English description, French description, and usage notes.
@@ -24,6 +24,10 @@ python scripts/run_role1_analysis.py
 Canonical point register with location, observed capacity, source-presence flags, and the final active/inactive decision.
 
 Recommended use: All roles. Filter active = True for modelling; point 328 is the depot and must not be treated as a collection point.
+
+### `point_clusters.csv`
+
+Geographic groups for active collection points based on road distances. Join to the daily schedule on point_id. Cluster IDs are shared across dates. The full register also includes `cluster_id` for inactive sites. See [the bilingual guide](documentation/point_clusters_EN_FR.md) for the 5 km rule.
 
 ### `actual_point_day.csv`
 

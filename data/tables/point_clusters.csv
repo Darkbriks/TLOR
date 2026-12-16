@@ -1,0 +1,301 @@
+cluster_id;point_id;identifiant;label;commune;latitude;longitude
+1;0;05111pc00001;mairie de puy sanières;puy-sanieres;44.556359;6.43679
+1;1;05111pc00002;pibou bas;puy-sanieres;44.546959;6.421536
+1;2;05108pc00003;nouveau village;puy-saint-eusebe;44.561828;6.411584
+1;3;05108pc00004;le villard;puy-saint-eusebe;44.567129;6.401163
+2;4;05114pc00005;le chef lieu;reallon;44.595123;6.364527
+2;5;05114pc00006;les gourniers;reallon;44.615133;6.332942
+2;255;05114pc00259;plan d'eau;reallon;44.606157;6.337895
+3;6;05114pc00007;les rousses école;reallon;44.578025;6.377433
+3;7;05114pc00008;les méans;reallon;44.585197;6.382586
+4;8;05164pc00009;pav gare;savines-le-lac;44.535573;6.391094
+4;9;05164pc00010;la treille;savines-le-lac;44.539313;6.399622
+4;10;05164pc00011;picoune;savines-le-lac;44.536785;6.385521
+4;12;05164pc00013;relais fleuri;savines-le-lac;44.525306;6.400949
+4;13;05164pc00014;place lacaou;savines-le-lac;44.524473;6.402656
+4;14;05164pc00015;pompiers / hlm;savines-le-lac;44.525393;6.406207
+4;15;05164pc00016;sortie savines le lac coté embrun / station service;savines-le-lac;44.526257;6.408558
+4;16;05164pc00017;eden lac;savines-le-lac;44.526793;6.408632
+4;17;05164pc00018;cimetière;savines-le-lac;44.527335;6.403661
+4;19;05164pc00020;r de l'oratoire r de l'ounie;savines-le-lac;44.527368;6.40772
+4;20;05164pc00021;plage;savines-le-lac;44.528127;6.40602
+4;21;05164pc00022;office de tourisme (ot);savines-le-lac;44.526259;6.403469
+4;23;05164pc00025;rue de la combette/ hlm;savines-le-lac;44.526994;6.405391
+4;24;05163pc00026;centre village;le sauze-du-lac;44.526994;6.405391
+4;41;05164pc00043;ime centre jean cluzel;savines-le-lac;44.538977;6.378694
+4;55;05164pc00057;décheterie de savines le lac;savines-le-lac;44.545509;6.393907
+4;60;05164pc00062;maison de retraite savines le lac;savines-le-lac;44.526869;6.404488
+4;69;05164pc00071;pav le provence;savines-le-lac;44.522403;6.39957
+4;272;05164pc00279;rue serre verger;savines-le-lac;44.525909;6.405812
+4;279;05164pc00280;capitainerie;savines-le-lac;44.528375;6.403366
+4;285;05164pc00282;aire 5 la bascule 1;savines-le-lac;44.535646;6.381809
+4;286;05164pc00281;aire 6 la bascule 2;savines-le-lac;44.535477;6.384336
+5;11;05164pc00012;pré d'emeraude;savines-le-lac;44.516502;6.374076
+5;22;05164pc00024;camping les eygoires (municipal savines le lac);savines-le-lac;44.519519;6.387515
+5;45;05164pc00047;cv ccas / maison centrale;savines-le-lac;44.517926;6.384902
+5;50;04154pc00052;camping les granges;pontis;44.51404;6.364286
+5;51;04154pc00053;camping les chappas;pontis;44.514355;6.362179
+5;58;05164pc00060;cv ccas  / camp d'ados / pré d'emeraude;savines-le-lac;44.517377;6.369304
+5;59;05164pc00061;pré d'emeraude / la plage;savines-le-lac;44.519106;6.37241
+6;18;05164pc00019;hameau chérines;savines-le-lac;44.559946;6.379651
+6;42;05164pc00044;cv vtf les pigneroux;savines-le-lac;44.551868;6.376052
+7;26;05163pc00028;port st pierre;le sauze-du-lac;44.476396;6.31621
+7;27;05163pc00029;plage port st pierre;le sauze-du-lac;44.467598;6.323621
+7;46;05163pc00048;montagne aux marmottes;le sauze-du-lac;44.47243;6.327381
+8;28;04154pc00030;les chevaliers;pontis;44.508781;6.363622
+8;61;04154pc00063;centre village;pontis;44.503941;6.357085
+9;29;05130pc00031;pav centre village;saint apollinaire;44.555691;6.360185
+9;30;05130pc00032;les crozans;saint apollinaire;44.549308;6.36286
+9;49;05130pc00051;camping de st apollinaire;saint apollinaire;44.561583;6.346529
+10;31;05106pc00033;ponts des vignes (rn 94);prunieres;44.531968;6.325218
+10;282;05106pc00066;aire 2 le villard baie st michel;prunieres;44.529841;6.332718
+10;304;05040pc00315;les bernards;chorges;44.537966;6.314323
+10;305;05040pc00316;les chabes - le sépulcre;chorges;44.537087;6.303296
+10;311;05040pc00322;baie st michel entrée camping municipal;chorges;44.528987;6.324281
+10;312;05040pc00323;baie st michel parking plage;chorges;44.524897;6.326624
+10;315;05040pc00326;vvf baie st michel;chorges;44.525916;6.321836
+10;316;05040pc00327;camping serre du lac;chorges;44.52881;6.31926
+10;317;05040pc00328;camping clé des champs;chorges;44.526361;6.318803
+10;326;05040pc00337;camping de campéole / baie de la chapelle;chorges;44.52427;6.324417
+11;32;05106pc00034;place de la mairie;prunieres;44.542344;6.332655
+11;33;05106pc00035;pra perier;prunieres;44.540427;6.338296
+11;34;05106pc00036;le serre;prunieres;44.54947;6.328987
+11;35;05106pc00037;centre village / bascule / eglise;prunieres;44.543702;6.326666
+11;63;05106pc00065;les gourres;prunieres;44.55281;6.326178
+11;303;05040pc00314;les seymats;chorges;44.543798;6.307406
+11;306;05040pc00317;route de st apollinaire;chorges;44.549042;6.303048
+12;36;05114pc00038;pra prunier;reallon;44.577244;6.365925
+12;37;05114pc00039;parking central;reallon;44.575953;6.361514
+12;38;05114pc00040;bas de la station;reallon;44.574402;6.365035
+12;39;05114pc00041;devant commerces;reallon;44.577214;6.363201
+12;253;05114pc00257;résidence la gardette;reallon;44.576697;6.363793
+12;254;05114pc00258;résidence la comète;reallon;44.577254;6.362939
+13;40;05111pc00042;centre  de vacances chadenas;puy-sanieres;44.547358;6.461433
+13;64;05012pc00066;le moulin, petit liou, ctm;baratier;44.549218;6.48752
+13;95;05046pc00097;pav piscine;embrun;44.551121;6.481862
+13;96;05046pc00098;pav plan d'eau commerces;embrun;44.550952;6.478112
+13;97;05046pc00099;parc des 4 soleils;embrun;44.555434;6.481998
+13;105;05046pc00107;avenue des acacias / terrains de tennis / rés lupins;embrun;44.554418;6.480138
+13;106;05046pc00108;chemin de chadenas / face rés petit nice;embrun;44.553904;6.478034
+13;122;05046pc00124;au-dessus du lep / weldom;embrun;44.556137;6.484111
+13;123;05046pc00125;la truite qui parle / bar des pêcheurs;embrun;44.552574;6.484344
+13;124;05046pc00126;pont fourré;embrun;44.558788;6.48425
+13;132;05046pc00134;rue des acacias / rue du rif clair;embrun;44.55319;6.479328
+13;144;05046pc00146;face au super u / entraigues;embrun;44.551156;6.486694
+13;146;05046pc00148;cna;embrun;44.548849;6.466587
+13;147;05046pc00149;cna touristes;embrun;44.547431;6.466735
+13;150;05046pc00152;rue de la levée;embrun;44.55454;6.482018
+13;152;05046pc00154;la robeyère;embrun;44.559627;6.488378
+13;211;05046pc00215;camping la clapière (municipal embrun);embrun;44.551077;6.477788
+13;213;05046pc00217;camping la vieille ferme;embrun;44.554015;6.485847
+13;222;05046pc00226;lep;embrun;44.55675;6.486398
+13;223;05046pc00227;hôtel restau château de la robeyère;embrun;44.559713;6.486228
+13;227;05046pc00231;entraigues i / teuteu;embrun;44.552124;6.491989
+13;228;05046pc00232;entraigues ii / régie de l'eau;embrun;44.551709;6.489024
+13;230;05046pc00234;centre ucpa embrun;embrun;44.551516;6.485039
+13;238;05012pc00242;zone du liou derrière wc;baratier;44.548083;6.481652
+13;239;05012pc00243;intermarché (colonne om);baratier;44.547372;6.481156
+13;240;05012pc00244;mac do;baratier;44.547801;6.482529
+13;242;05046pc00246;hôtel le lac;embrun;44.551371;6.48258
+13;278;05046pc00284;rooftop;embrun;44.551725;6.473497
+14;43;05106pc00045;camping le roustou;prunieres;44.523053;6.340976
+14;44;05106pc00046;camping le nautic;prunieres;44.527258;6.358344
+14;62;05164pc00064;riou bourdou;savines-le-lac;44.530368;6.37143
+14;283;05106pc00067;aire 3 parking rn 94;prunieres;44.525041;6.350433
+14;284;05106pc00068;aire 4 la baie des pirates;prunieres;44.525815;6.354673
+15;47;05163pc00049;demoiselles coiffées / souvenirs;le sauze-du-lac;44.494644;6.340876
+15;48;05163pc00050;camping la palatrière;le sauze-du-lac;44.498575;6.344786
+15;280;04154pc00064;paillote du lac;pontis;44.501504;6.345666
+16;54;05012pc00056;hôtel restaurant les peupliers;baratier;44.536388;6.491931
+16;65;05012pc00067;le viautaud, direction la mûre;baratier;44.541682;6.492813
+16;66;05012pc00068;square charles gieu;baratier;44.539092;6.48763
+16;67;05012pc00069;embranchement ailloud, imp des aubépines;baratier;44.541171;6.490093
+16;68;05012pc00070;square des baladins;baratier;44.539818;6.486499
+16;70;05012pc00072;parking du cimetière;baratier;44.538369;6.491999
+16;71;05012pc00073;entrée village, place des lavandières;baratier;44.5383;6.496947
+16;72;05012pc00074;pav pont de vachères;baratier;44.537649;6.497446
+16;78;05045pc00080;route du poët croisement route de baratier;crots;44.531571;6.481536
+16;104;05046pc00106;aire des gens du voyage;embrun;44.55424;6.50032
+16;136;05046pc00138;chanchore;embrun;44.542333;6.497518
+16;139;05046pc00141;camping les grillons;embrun;44.548105;6.49628
+16;165;05156pc00167;beauregard / lot les miroirs du lac;saint-sauveur;44.548077;6.500547
+16;214;05046pc00218;camping la madeleine;embrun;44.556992;6.507277
+16;216;05046pc00220;camping la tour;embrun;44.555564;6.506069
+16;235;05012pc00239;camping les airelles;baratier;44.530846;6.501309
+16;236;05012pc00240;camping le verger;baratier;44.538328;6.487338
+16;237;05012pc00241;centre de vacances lpm;baratier;44.54004;6.495226
+16;273;05012pc00280;les closures / entrée lpm;baratier;44.539832;6.495278
+16;274;05012pc00281;les terres du château;baratier;44.534651;6.491381
+17;73;05045pc00075;baie des italiens / eaux douces;crots;44.531262;6.429998
+17;82;05045pc00084;montmirail;crots;44.531589;6.439892
+17;83;05045pc00085;sortie beauvillard;crots;44.520352;6.457252
+17;85;05045pc00087;za des moulins;crots;44.529064;6.447605
+17;248;05045pc00252;za des moulins lotissement;crots;44.530675;6.451246
+17;287;05045pc00253;aire 7 savines-le-lac;crots;44.528752;6.42585
+18;74;05045pc00076;sortie embrun;crots;44.537871;6.474201
+18;75;05045pc00077;ecole de crots;crots;44.533991;6.468497
+18;76;05045pc00078;pav sortie de gap;crots;44.533314;6.46717
+18;77;05045pc00079;parking au dessus de la mairie / picomtal;crots;44.532887;6.470976
+18;207;05045pc00211;camping la garenne (municipal crots);crots;44.538318;6.454667
+18;210;05045pc00214;les bartavelles;crots;44.542298;6.478694
+18;233;05045pc00237;la garenne commerces;crots;44.538987;6.455889
+19;79;05045pc00081;entrée du forest;crots;44.524612;6.467943
+19;80;05045pc00082;quartier st jean;crots;44.511218;6.468579
+19;86;05045pc00088;les dourioux;crots;44.508045;6.469142
+20;81;05045pc00083;les thozans parking / la montagne;crots;44.495129;6.471867
+21;84;05045pc00086;abbaye de boscodon;crots;44.499784;6.456003
+22;88;05046pc00090;chemin des sarments;embrun;44.562353;6.486729
+22;89;05046pc00091;la chaussière;embrun;44.567943;6.501936
+22;90;05046pc00092;parking paramart;embrun;44.568081;6.497755
+22;91;05046pc00093;bd pasteur bas;embrun;44.56343;6.492777
+22;92;05046pc00094;bd pasteur crédit agricole;embrun;44.565044;6.495005
+22;93;05046pc00095;bd pasteur farandole;embrun;44.564165;6.493576
+22;94;05046pc00096;bd pasteur la poste;embrun;44.565579;6.496121
+22;98;05046pc00100;parking de la libération - leader price;embrun;44.562419;6.491968
+22;100;05046pc00102;pav rue dunant (derrière la gare);embrun;44.566477;6.49524
+22;101;05046pc00103;vignes iv pav;embrun;44.561658;6.484701
+22;102;05046pc00104;cimetière pav;embrun;44.559865;6.484853
+22;103;05046pc00105;st surnin hlm;embrun;44.57008;6.507153
+22;107;05046pc00109;pontfrache;embrun;44.569909;6.502133
+22;108;05046pc00110;immeuble champ de mars;embrun;44.565944;6.498144
+22;109;05046pc00111;chemin des croix;embrun;44.565061;6.499288
+22;110;05046pc00112;edf / route de st andré;embrun;44.566887;6.501399
+22;111;05046pc00113;hlm rochassons;embrun;44.566097;6.500498
+22;112;05046pc00114;gare sncf / jardins du réal;embrun;44.567219;6.49787
+22;113;05046pc00115;le moulin (montée de chalvet);embrun;44.570897;6.498936
+22;115;05046pc00117;champ bossu;embrun;44.567043;6.492188
+22;116;05046pc00118;au dessus marigny / rue des pins;embrun;44.565736;6.48813
+22;118;05046pc00120;rue des vendanges / rue des violettes;embrun;44.564163;6.488271
+22;119;05046pc00121;av des vignes /rue des vendanges;embrun;44.562273;6.483677
+22;120;05046pc00122;pervenches - cîmes : au dessus de st esprit / bât peller;embrun;44.562357;6.488349
+22;121;05046pc00123;face centre aéré / tour des portes;embrun;44.565397;6.493121
+22;125;05046pc00127;haut de la belotte / st jacques;embrun;44.566105;6.486039
+22;128;05046pc00130;square lapeyrouse;embrun;44.562624;6.493601
+22;129;05046pc00131;le boussolenc;embrun;44.568343;6.500316
+22;130;05046pc00132;hlm le roc / devant hôpital;embrun;44.561734;6.493021
+22;131;05046pc00133;rue sénateur bonniard;embrun;44.562876;6.496055
+22;133;05046pc00135;ste marthe;embrun;44.557891;6.48224
+22;135;05046pc00137;côte chamois;embrun;44.561952;6.490615
+22;137;05046pc00139;place de l'archevêché;embrun;44.562665;6.495395
+22;138;05046pc00140;place dosse;embrun;44.564964;6.49602
+22;140;05046pc00142;place aux herbes;embrun;44.56488;6.495881
+22;141;05046pc00143;rue victor maurel;embrun;44.5646;6.497253
+22;142;05046pc00144;bd pasteur cinema;embrun;44.565566;6.496542
+22;143;05046pc00145;delaroche pav;embrun;44.5639;6.49797
+22;149;05046pc00151;rue des capucines;embrun;44.563752;6.485537
+22;151;05046pc00153;le diamant / l'eterlou;embrun;44.573696;6.501765
+22;153;05046pc00155;le vautisse;embrun;44.562941;6.490977
+22;154;05046pc00156;paradis;embrun;44.567369;6.506
+22;155;05046pc00157;st surnin rue du razis;embrun;44.569999;6.50608
+22;157;05046pc00159;les violettes;embrun;44.564802;6.49053
+22;158;05046pc00160;st esprit hlm;embrun;44.562539;6.488873
+22;212;05046pc00216;camping les tourelles;embrun;44.558417;6.482232
+22;218;05046pc00222;futur antérieur;embrun;44.574495;6.504044
+22;219;05046pc00223;cité scolaire honoré romane;embrun;44.568094;6.494468
+22;220;05046pc00224;hôpital;embrun;44.560897;6.49335
+22;224;05046pc00228;maison de retraite les chanterelles;embrun;44.564429;6.498799
+22;225;05046pc00229;maison de retraite lou village;embrun;44.564787;6.501721
+22;241;05046pc00245;bouygues route de st andré / l'air du temps;embrun;44.566936;6.500174
+22;243;05046pc00247;rochelaire;embrun;44.567235;6.499102
+22;244;05046pc00248;tourmaline;embrun;44.564631;6.501177
+22;245;05046pc00249;les vignes iii / route des puys;embrun;44.559596;6.478999
+22;246;05046pc00250;la gardette / route des puys;embrun;44.560458;6.480021
+22;271;05046pc00277;pep 05;embrun;44.572383;6.508502
+23;99;05046pc00101;les chardouires;embrun;44.574739;6.500121
+23;114;05046pc00116;oratoire chalvet;embrun;44.581171;6.503171
+23;148;05046pc00150;chalets de chalvet;embrun;44.577952;6.497808
+23;270;05046pc00274;neuvière / les girauds / les maures;embrun;44.584421;6.502554
+24;126;05046pc00128;petit puy / les terrasses;embrun;44.561846;6.470994
+25;127;05046pc00129;hameau caléyère;embrun;44.571278;6.483528
+25;159;05046pc00161;château de caleyère;embrun;44.575339;6.476133
+26;178;05098pc00180;pramouton;les orres;44.49685;6.554881
+26;179;05098pc00181;descente immeuble tennis hlm;les orres;44.494433;6.554605
+26;180;05098pc00182;intersection rn prébois / l'estomac;les orres;44.491136;6.553369
+26;182;05098pc00185;champs laccas;les orres;44.499608;6.555465
+26;221;05098pc00225;route de prébois bas;les orres;44.490663;6.553707
+26;231;05098pc00235;cv ucpa les orres;les orres;44.497833;6.554532
+26;249;05098pc00253;gendarmerie;les orres;44.493274;6.555625
+26;250;05098pc00254;allée des chamois;les orres;44.495239;6.557009
+26;251;05098pc00255;entrée station;les orres;44.492495;6.556172
+26;252;05098pc00256;centre station;les orres;44.494258;6.557244
+26;258;05098pc00262;semlore;les orres;44.487651;6.5516
+26;262;05098pc00266;en face caisse remontée;les orres;44.483854;6.553024
+26;263;05098pc00267;sous caisse remontée;les orres;44.484547;6.553299
+26;264;05098pc00268;bas route principale bois méans;les orres;44.484905;6.552459
+26;266;05098pc00270;parking point sous 8 à 8;les orres;44.485461;6.553236
+26;267;05098pc00271;fond du parking;les orres;44.485656;6.554266
+26;269;05098pc00273;fond point les monts du bois d'or;les orres;44.485641;6.553242
+27;156;05098pc00158;les orres sortie village sortie côté station;les orres;44.512886;6.554414
+27;171;05098pc00173;les sagnettes;les orres;44.50989;6.53525
+27;172;05098pc00174;les orres sortie village;les orres;44.512166;6.545302
+27;181;05098pc00184;pav des trois chemins;les orres;44.516427;6.533457
+27;277;05098pc00285;l'eglise;les orres;44.514531;6.548515
+28;160;05044pc00162;praveyral;crevoux;44.546452;6.595205
+28;161;05044pc00163;la chalp;crevoux;44.547742;6.619333
+28;162;05044pc00164;centre village;crevoux;44.547544;6.607383
+28;163;05044pc00165;station;crevoux;44.546489;6.605832
+28;164;05044pc00166;foyer de ski de fond;crevoux;44.548107;6.624334
+29;166;05156pc00168;pav st sauveur;saint-sauveur;44.526434;6.519761
+29;167;05156pc00169;les augustins / inter route des charniers;saint-sauveur;44.539219;6.520989
+29;168;05156pc00170;les manins / les gaillards;saint-sauveur;44.531836;6.526889
+29;170;05156pc00172;hameau des salettes;saint-sauveur;44.521339;6.520823
+30;169;05156pc00171;le coin bas;saint-sauveur;44.555492;6.527133
+31;173;05098pc00175;le mélezet caserne;les orres;44.503869;6.555301
+31;175;05098pc00177;les ribes;les orres;44.512602;6.569166
+31;176;05098pc00178;le mélezet entrée;les orres;44.506134;6.554228
+31;177;05098pc00179;le mélezet bas;les orres;44.503364;6.550166
+32;183;05128pc00186;le milieu intersection d994/d39;saint-andre-d embrun;44.591699;6.535586
+32;184;05128pc00187;chabret;saint-andre-d embrun;44.60358;6.547764
+32;185;05128pc00188;chef-lieu;saint-andre-d embrun;44.586194;6.534313
+32;186;05128pc00189;les lagiers;saint-andre-d embrun;44.582892;6.534957
+32;187;05128pc00190;serre lombard;saint-andre-d embrun;44.57812;6.52622
+32;191;05128pc00194;serre bellon;saint-andre-d embrun;44.567005;6.521033
+33;188;05128pc00191;les rencuraux;saint-andre-d embrun;44.572738;6.534754
+33;190;05128pc00193;le villard;saint-andre-d embrun;44.564916;6.547009
+34;193;05036pc00196;centre village la forge;chateauroux-les-alpes;44.613151;6.520265
+34;194;05036pc00197;pav  tourrache;chateauroux-les-alpes;44.611564;6.525283
+34;195;05036pc00198;parking mairie;chateauroux-les-alpes;44.613457;6.521837
+34;196;05036pc00199;stade municipal;chateauroux-les-alpes;44.609536;6.52431
+34;197;05036pc00200;en face du garage collet;chateauroux-les-alpes;44.616872;6.521039
+34;200;05036pc00203;derrière cimetière communal;chateauroux-les-alpes;44.614714;6.517396
+34;201;05036pc00204;chapelle st roch;chateauroux-les-alpes;44.608563;6.512949
+34;202;05036pc00205;les garcins / les taxils;chateauroux-les-alpes;44.613815;6.53128
+34;203;05036pc00206;camping les pins;chateauroux-les-alpes;44.616008;6.517415
+34;204;05036pc00207;camping du rabioux;chateauroux-les-alpes;44.620804;6.546134
+34;205;05036pc00208;camping les cariamas;chateauroux-les-alpes;44.602998;6.522264
+34;206;05036pc00209;camping les eygas;chateauroux-les-alpes;44.601649;6.527447
+34;217;05036pc00221;st claude;chateauroux-les-alpes;44.609174;6.518586
+35;198;05036pc00201;fontfourane;chateauroux-les-alpes;44.621947;6.530552
+35;199;05036pc00202;st marcellin;chateauroux-les-alpes;44.619664;6.525003
+35;209;05036pc00213;st etienne;chateauroux-les-alpes;44.628345;6.532019
+36;247;05036pc00251;st alban;chateauroux-les-alpes;44.635377;6.563243
+37;281;05040pc00340;aire 1 les bertrands;chorges;44.538429;6.291666
+37;289;05040pc00300;place du grand logis;chorges;44.547214;6.277047
+37;290;05040pc00301;parking centre jallut;chorges;44.546232;6.276634
+37;291;05040pc00302;champ de foire;chorges;44.544783;6.279518
+37;292;05040pc00303;ecoles;chorges;44.544522;6.276952
+37;293;05040pc00304;rue de la gare - commerces;chorges;44.545945;6.273763
+37;294;05040pc00305;avenue du piolit;chorges;44.547267;6.270437
+37;295;05040pc00306;intermarché parking;chorges;44.546374;6.270638
+37;296;05040pc00307;hlm pré valière;chorges;44.541699;6.279547
+37;297;05040pc00308;hlm pré du château;chorges;44.549925;6.27771
+37;298;05040pc00309;résidence la pousterle ii;chorges;44.549925;6.27771
+37;299;05040pc00310;résidence les nays;chorges;44.549387;6.274927
+37;300;05040pc00311;lotissement le pré vert;chorges;44.550632;6.272158
+37;301;05040pc00312;sous le martouret;chorges;44.556369;6.276381
+37;302;05040pc00313;le martouret;chorges;44.559861;6.271423
+37;309;05040pc00320;grande ile nord - bas autovision pl;chorges;44.552002;6.256887
+37;310;05040pc00321;grande ile sud - hapian;chorges;44.551244;6.257499
+37;319;05040pc00330;intermarché pro;chorges;44.546831;6.269503
+37;321;05040pc00332;camping la valière;chorges;44.538888;6.280458
+37;323;05040pc00334;grande ile nord - haut axe hôtel;chorges;44.553354;6.258294
+37;324;05040pc00335;rue du moulin;chorges;44.550976;6.282621
+37;325;05040pc00336;relais total;chorges;44.551234;6.255413
+38;288;05036pc00252;aire 8 pré-buisson;chateauroux-les-alpes;44.597068;6.523848
+39;307;05040pc00318;olliviers / chaussins;chorges;44.53223;6.263595
+39;308;05040pc00319;le fein;chorges;44.516445;6.270032
+40;313;05040pc00324;chanteloube entrée;chorges;44.513763;6.304985
+40;314;05040pc00325;chanteloube parking;chorges;44.509087;6.312239
+40;320;05040pc00331;vacances bleues;chorges;44.527536;6.287408
+41;318;05040pc00329;ecrins du lac l'ami soleil;chorges;44.50387;6.304013
+41;322;05040pc00333;vc les hyvans - btp vacances;chorges;44.49785;6.303802

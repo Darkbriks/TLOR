@@ -7,6 +7,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from point_clusters import cluster_points, team_table
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
@@ -645,6 +646,9 @@ def main() -> None:
     actual_point_day = aggregate_actual_collections(actual)
     capacities = infer_site_capacities(actual_point_day)
     active_points = build_active_points(actual, prediction, points, capacities)
+    active_points["cluster_id"] = cluster_points(
+        active_points, args.source_root / "Maps" / "offline map" / "data" / "distances.json"
+    )
     daily_demand = build_daily_demand(prediction, active_points)
     initial_inventories = estimate_initial_inventories(
         actual_point_day, daily_demand
@@ -713,6 +717,7 @@ def main() -> None:
     actual_point_day.rename(
         columns={"Identifier": "point_id", "Date": "date"}
     ).to_csv(DATA_OUTPUT / "actual_point_day.csv", index=False, sep=";")
+    team_table(active_points).to_csv(DATA_OUTPUT / "point_clusters.csv", index=False, sep=";")
     active_points.to_csv(DATA_OUTPUT / "active_points.csv", index=False, sep=";")
     daily_demand.to_csv(DATA_OUTPUT / "daily_demand.csv", index=False, sep=";")
     threshold_results.to_csv(

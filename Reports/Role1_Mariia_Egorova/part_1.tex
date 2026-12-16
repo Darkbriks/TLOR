@@ -38,7 +38,7 @@
 
 \maketitle
 \begin{abstract}
-This report presents the first part of the project: preparation and validation of the supplied collection data, construction of point-level demand and inventory variables, and definition of collection-policy features for the routing and scheduling models.
+This report presents the first part of the project: preparation and validation of the supplied collection data, construction of point-level demand and inventory variables, definition of collection-policy features, and geographic clustering of collection sites for route planning.
 \end{abstract}
 
 \tableofcontents
@@ -46,7 +46,7 @@ This report presents the first part of the project: preparation and validation o
 
 \section{Executive Summary}
 
-This first part of the project prepares reliable operational data for the subsequent optimization stages. It covers data auditing, point selection, capacity estimation, demand standardization, forecast validation, collection-threshold analysis, and the construction of daily routing features.
+This first part of the project prepares reliable operational data for the subsequent optimization stages. It covers data auditing, point selection, capacity estimation, demand standardization, forecast validation, collection-threshold analysis, and the construction of daily routing features, and the grouping of nearby collection sites using road distances.
 
 The final modelling set contains \metric{300 active collection points} and \metric{18,900 point-day demand records} over 63 forecast dates. After introducing data-driven initial inventories and a compulsory weekly-service rule, the robust point-specific policy recommends \metric{2,822 collections} in the baseline scenario, with a mean point-level fill rate of \metric{38.9\%} at collection. It produces no overflow events in the 80\% and 100\% demand scenarios and four conservative point-day overflow events in the 120\% stress scenario. Every active point is covered in every rolling seven-day window.
 
@@ -362,6 +362,47 @@ The generated table contains 18,900 rows and 23 columns. It identifies:
 
 The mandatory flag is deliberately stricter than the recommendation flag, so the two variables have different operational meanings.
 
+\section{Geographic Clustering of Collection Sites}
+
+The scheduling policy identifies which sites need service on a given day. To help the routing team find nearby stops among those sites, we grouped the 328 registered collection sites around Lake Serre-Pon\c{c}on using the project's road-distance matrix. This includes 300 active and 28 inactive sites. We excluded the depot, which is the starting or ending point of a route.
+
+\subsection{Road distance and clustering method}
+
+The road distance $d_{ij}$ from site $i$ to site $j$ can differ from the distance on the return trip. We therefore assign each pair the distance $s_{ij}=\max(d_{ij},d_{ji})$. Starting with one cluster per site, complete-linkage clustering repeatedly merges the two groups with the smallest distance between them. For two groups $A$ and $B$, this distance is
+\[
+D(A,B)=\max_{i\in A,\,j\in B}s_{ij}.
+\]
+We stop before the next merge would exceed 5~km. Thus, every pair of sites in a cluster lies within 5~km by road in both directions. This threshold bounds the distance between two sites. A tour visiting several sites can be longer.
+
+\subsection{Choice of threshold and results}
+
+We selected 5~km as a working assumption. The project brief specifies no clustering threshold. The table below compares three cutoffs for the same set of sites. The 5~km choice gives 41 groups, each containing between 1 and 57 active sites. The largest observed distance within any group is 4.86~km. Whether this choice reduces weekly driving distance requires a route comparison under the same demand, fleet and service constraints.
+
+\begin{table}[H]
+\centering
+\caption{Sensitivity to the maximum pairwise road distance.}
+\label{tab:cluster-thresholds}
+\begin{tabular}{rrr}
+\toprule
+Threshold (km) & All clusters & Clusters with active sites\\
+\midrule
+3 & 66 & 65\\
+5 & 41 & 41\\
+7 & 30 & 30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.87\textwidth]{images/road_distance_clusters.png}
+\caption{Collection sites at the 5~km threshold. Colours distinguish neighbouring groups and are reused across the map. Roads and site coordinates come from the project data.}
+\end{figure}
+
+\subsection{Using the groups in daily planning}
+
+The team file \code{point\_clusters.csv} has one row per active site. Join it to \code{daily\_policy\_features.csv} on \code{point\_id}. For a given day, include all mandatory stops and use collection priority to select additional stops. Group the selected sites by \code{cluster\_id} to identify nearby candidates. The routing algorithm can split a group or combine sites from different groups to meet capacity and time limits. Cluster numbers are assigned in order of the smallest point identifier in each group and have no scheduling significance.
+
 \section{Interface with the Optimization Team}
 
 The recommended daily workflow is:
@@ -399,6 +440,7 @@ The priority is therefore an input coefficient or ranking signal, not a complete
 \code{threshold\_evaluation.csv} & Full sensitivity analysis for every point-threshold combination.\\
 \code{point\_policy.csv} & Selected robust threshold and scenario performance for each active point.\\
 \code{daily\_policy\_features.csv} & Daily inventory, urgency, priority, and collection signals for routing.\\
+\code{point\_clusters.csv} & Road-distance cluster and location for each active site, keyed by point identifier.\\
 \code{prediction\_validation.csv} & Observed collections matched with accumulated forecast demand.\\
 \bottomrule
 \end{tabular}
@@ -439,7 +481,7 @@ The current results should be interpreted with the following limitations:
   \item The exact within-day collection time is unknown; overflow events are conservative diagnostics.
   \item Modal historical capacity may hide real container changes at some sites.
   \item The priority weights are transparent operational choices and should be tested through sensitivity analysis.
-  \item Distance, travel time, fleet availability, and vehicle capacity are intentionally left to the routing model.
+  \item Clustering uses road distance alone. Route evaluation also requires travel time, fleet availability, vehicle capacity and the collection schedule.
 \end{itemize}
 
 \section{Conclusion}
