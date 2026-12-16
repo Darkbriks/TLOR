@@ -61,6 +61,7 @@ The phases of the built-in pieces:
 | `shift_day` | `initial_routing`, `search` with counters `moves_evaluated` and `moves_accepted` |
 | `insert_nearby` | `initial_routing`, `insertion` with counter `points_added` |
 | `frequency` | `gaps` with counter `unservable_points`, `assign` with counter `collections` |
+| `week_policy` | `dur_max` with counter `unservable_points`, `solve` with counter `collections` |
 
 ## 3. Adding phases to a method
 
