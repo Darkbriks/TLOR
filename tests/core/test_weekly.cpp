@@ -90,12 +90,12 @@ tlor::Fleet weekends_from_monday() { return fleet_off({5, 6, 12, 13}); }
 
 tlor::Plan run(const tlor::Instance& inst, const tlor::Fleet& fleet, std::int32_t horizon = 7,
                tlor::Day until = 6, tlor::Report* report = nullptr, const tlor::Params& params = none) {
-    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, horizon, "week_policy", params, none,
+    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, horizon, "weekly_proximity", params, none,
                           report, until);
 }
 
 tlor::Plan run2(const tlor::Instance& inst, const tlor::Fleet& fleet) {
-    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, 7, "week_policy2", none, none, nullptr, 6);
+    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, 7, "weekly_balanced", none, none, nullptr, 6);
 }
 
 std::vector<tlor::Day> days_of(const tlor::Plan& plan, tlor::Node point) {
@@ -127,7 +127,7 @@ nlohmann::json phase(const nlohmann::json& phases, const std::string& name) {
 
 }
 
-TEST_CASE("week_policy: example of the original program") {
+TEST_CASE("weekly_proximity: example of the original program") {
     const std::vector<int> dur_max{3, 2, 4, 3, 2, 4};
     const auto plan = run(alex_instance(), weekends_from_monday());
     CHECK(plan.points(5).empty());
@@ -140,7 +140,7 @@ TEST_CASE("week_policy: example of the original program") {
     CHECK(plan.collection_count() == 14);
 }
 
-TEST_CASE("week_policy2: minimizes the maximum number of tasks per day") {
+TEST_CASE("weekly_balanced: minimizes the maximum number of tasks per day") {
     const std::vector<int> dur_max{3, 2, 4, 3, 2, 4};
     const auto plan = run2(alex_instance(), weekends_from_monday());
     int maximum_daily_tasks = 0;
@@ -155,21 +155,34 @@ TEST_CASE("week_policy2: minimizes the maximum number of tasks per day") {
     }
 }
 
-TEST_CASE("week_policy: the two days off follow the fleet") {
+TEST_CASE("weekly_balanced: keeps the fewest visits among the most balanced weeks") {
+    auto inst = scattered_instance(3);
+    inst.set_attribute("max_days", {3, 4, 5, NAN});
+    const auto plan = tlor::schedule(inst, weekends_from_monday(), tlor::State::initial(4), 0, 7, "weekly_balanced", none,
+                                     none, nullptr, 6);
+    std::size_t busiest = 0;
+    for (tlor::Day day = 0; day < 7; ++day) {
+        busiest = std::max(busiest, plan.points(day).size());
+    }
+    CHECK(busiest == 2);
+    CHECK(plan.collection_count() == 7);
+}
+
+TEST_CASE("weekly_proximity: the two days off follow the fleet") {
     const auto plan = run(alex_instance(), fleet_off({1, 2, 8, 9}));
     CHECK(plan.points(1).empty());
     CHECK(plan.points(2).empty());
     CHECK(plan.collection_count() == 14);
 }
 
-TEST_CASE("week_policy: the pattern is repeated over a longer horizon") {
+TEST_CASE("weekly_proximity: the pattern is repeated over a longer horizon") {
     const auto plan = run(alex_instance(), weekends_from_monday(), 14, 13);
     for (tlor::Day d = 0; d < 7; ++d) {
         CHECK(std::ranges::equal(plan.points(d), plan.points(d + 7)));
     }
 }
 
-TEST_CASE("week_policy: demand shortens the gaps and a point needing daily visits is unservable") {
+TEST_CASE("weekly_proximity: demand shortens the gaps and a point needing daily visits is unservable") {
     tlor::Report report;
     tlor::Params params;
     params.set("threshold", 0.5);
@@ -183,7 +196,7 @@ TEST_CASE("week_policy: demand shortens the gaps and a point needing daily visit
     CHECK(phase(call["phases"], "solve")["counters"]["collections"] == plan.collection_count());
 }
 
-TEST_CASE("week_policy: a fleet working every day gets visits on all seven days") {
+TEST_CASE("weekly_proximity: a fleet working every day gets visits on all seven days") {
     tlor::Report report;
     tlor::Params params;
     params.set("threshold", 0.5);
@@ -196,7 +209,7 @@ TEST_CASE("week_policy: a fleet working every day gets visits on all seven days"
     CHECK(phase(call["phases"], "dur_max")["counters"]["unservable_points"] == 0);
 }
 
-TEST_CASE("week_policy: time_limit_s sets the search time and must be positive") {
+TEST_CASE("weekly_proximity: time_limit_s sets the search time and must be positive") {
     tlor::Params params;
     params.set("time_limit_s", 5.0);
     CHECK(run(alex_instance(), weekends_from_monday(), 7, 6, nullptr, params).collection_count() == 14);
@@ -205,14 +218,14 @@ TEST_CASE("week_policy: time_limit_s sets the search time and must be positive")
           tlor::Status::invalid_param);
 }
 
-TEST_CASE("week_policy: the same seed gives the same plan") {
+TEST_CASE("weekly_proximity: the same seed gives the same plan") {
     const auto inst = scattered_instance(40);
     const auto fleet = weekends_from_monday();
     tlor::Params params;
     params.set("time_limit_s", 0.2);
     params.set("seed", std::int64_t{3});
     const auto plan = [&] {
-        return tlor::schedule(inst, fleet, tlor::State::initial(41), 0, 7, "week_policy", params, none, nullptr, 6);
+        return tlor::schedule(inst, fleet, tlor::State::initial(41), 0, 7, "weekly_proximity", params, none, nullptr, 6);
     };
     const tlor::Plan first = plan();
     CHECK(first.collection_count() == 40);
@@ -221,11 +234,11 @@ TEST_CASE("week_policy: the same seed gives the same plan") {
     CHECK(tlor::test::status_of(plan) == tlor::Status::invalid_param);
 }
 
-TEST_CASE("week_policy: rejects a repeated plan that is not whole weeks") {
+TEST_CASE("weekly_proximity: rejects a repeated plan that is not whole weeks") {
     CHECK(tlor::test::status_of([] { run(alex_instance(), fleet_off({}), 5, 13); }) ==
           tlor::Status::invalid_argument);
 }
 
-TEST_CASE("week_policy: rejects days off that are not two consecutive days a week") {
+TEST_CASE("weekly_proximity: rejects days off that are not two consecutive days a week") {
     CHECK(tlor::test::status_of([] { run(alex_instance(), fleet_off({1, 3})); }) == tlor::Status::invalid_argument);
 }

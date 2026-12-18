@@ -12,17 +12,20 @@ MethodInfo threshold_info();
 Plan schedule_frequency(const ScheduleRequest& request);
 MethodInfo frequency_info();
 
-Plan schedule_week_policy(const ScheduleRequest& request);
-MethodInfo week_policy_info();
+Plan schedule_weekly_proximity(const ScheduleRequest& request);
+MethodInfo weekly_proximity_info();
 
-Plan schedule_week_policy2(const ScheduleRequest& request);
-MethodInfo week_policy2_info();
+Plan schedule_weekly_balanced(const ScheduleRequest& request);
+MethodInfo weekly_balanced_info();
 
 DayRoutes route_nearest_neighbour(const RouteRequest& request);
 MethodInfo nearest_neighbour_info();
 
 DayRoutes route_greedy(const RouteRequest& request);
 MethodInfo greedy_info();
+
+DayRoutes route_clarke_wright(const RouteRequest& request);
+MethodInfo clarke_wright_info();
 
 Solution improve_shift_day(const ImproveRequest& request);
 MethodInfo shift_day_info();
