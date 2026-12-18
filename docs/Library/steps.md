@@ -198,7 +198,7 @@ flowchart TD
   number of planned days.
 - The schedule method receives `repeat_until = last`, so it knows its plan is
   a pattern; [`frequency`](../methods/#6-frequency-schedule) and
-  [`week_policy`](../methods/#7-week_policy-schedule) are built for that. A method that ignores `repeat_until`, such as `threshold`, plans the
+  [`weekly_proximity`](../methods/#7-weekly_proximity-schedule) are built for that. A method that ignores `repeat_until`, such as `threshold`, plans the
   first `period` days as if nothing came after them.
 - Each pattern day is routed once, with the **largest** mass each point
   collects on that day in any repetition under the forecast, so the routes

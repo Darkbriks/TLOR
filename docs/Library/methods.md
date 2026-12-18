@@ -261,7 +261,7 @@ to a few days, the last days then collect nearly every point.
 Report phases and counters: `gaps` with `unservable_points`, then `assign`
 with `collections`.
 
-## 7. `week_policy` (schedule)
+## 7. `weekly_proximity` (schedule)
 
 Alex's weekly pattern, solved with CP-SAT (OR-Tools). It plans one week in
 which every point has fixed collection days, on the days the fleet works,
