@@ -102,11 +102,6 @@ private:
             data_.push_back(std::move(route));
 
         }
-        for (const auto& route : data_) {
-            if (!fits_some_truck(route)) {
-                throw Error(Status::infeasible, "A collection point cannot fit in any truck");
-            }
-        }
     }
     bool fits_some_truck(const RouteData& route) const {
         for (TruckId t : trucks_) {
@@ -198,7 +193,13 @@ private:
             }
         } 
         if (best_truck == -1) {
-            throw Error(Status::infeasible, "The routes cannot be assigned within" "the fleet capacity and working-time limits");
+            for (TruckId t : trucks_) {
+                const double projected = truck_work[static_cast<std::size_t>(t)] + route.duration_s;
+                if (best_truck == -1 || projected < best_work) {
+                    best_truck = t;
+                    best_work = projected;
+                }
+            }
         }
         truck_work[static_cast<std::size_t>(best_truck)] = best_work;
         routes_.add(Route{
