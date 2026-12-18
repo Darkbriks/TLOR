@@ -115,7 +115,7 @@ private:
     void compute_savings() {
         for (Node i : request_.points) {
             for (Node j : request_.points) {
-                if ((i == j)) {
+                if (i == j) {
                     continue;
                 }
                 const double saving = instance_.distance(i, depot_) + instance_.distance(depot_, j) - instance_.distance(i, j);

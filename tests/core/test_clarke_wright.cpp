@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <vector>
 
-TEST_CASE("clarke_wright: all ponts visited exactly once") {
+TEST_CASE("clarke_wright: all points visited exactly once") {
     auto instance = tlor::test::small_instance();
     auto fleet = tlor::test::small_fleet();
 
