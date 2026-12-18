@@ -368,7 +368,29 @@ Grouping the points by place saves about 9 % of the distance. The busiest
 day also shows that `weekly_proximity` stops at its time limit before its
 second level is optimal: 71 points are enough with the same 351 visits.
 
-## 9. Choosing parameters
+## 9. `clarke_wright` (route)
+
+Sahiya's savings heuristic (Clarke and Wright), in its directed form, since the
+distances are asymmetric. It has no parameter.
+
+1. Every point starts on a route of its own: depot, point, depot.
+2. For every ordered pair of points `(i, j)`, the saving of driving from `i`
+   to `j` instead of through the depot is
+   `d(i, depot) + d(depot, j) − d(i, j)`. The positive savings are sorted
+   from the largest, ties to the smaller `i`, then the smaller `j`.
+3. For each saving in that order, the route that ends with `i` and the route
+   that starts with `j`, when they are two different routes, are joined:
+   the first, then the second. A route is never reversed. The join is kept
+   when one of the trucks can drive it alone: its load within the truck's
+   capacity and its duration (driving, service at each point and unloading
+   at the depot) within the truck's `max_work_s`.
+4. The routes go, from the longest to the shortest, to the trucks available
+   that day (every truck when none is), each to the one that will then have
+   worked the least among those that can still take it. A route no truck can
+   take goes to the one that has worked the least, and `check` reports
+   `work_time`.
+
+## 10. Choosing parameters
 
 Parameters are checked before the method runs: an unknown name, a wrong type
 or a value out of bounds fails with `invalid_param`, and the message names
