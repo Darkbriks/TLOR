@@ -323,7 +323,52 @@ truck every day. This suits the periodic driver; a rolling run plans again
 at every step, which takes about 40 minutes over 63 days with `step` 1 and
 the default limit.
 
-## 8. Choosing parameters
+## 8. `weekly_balanced` (schedule)
+
+Alex's second weekly pattern. It plans and repeats one week like
+[`weekly_proximity`](#7-weekly_proximity-schedule), with the same
+parameters, but ignores where the points are: it evens out the number of
+points per day, and solves in seconds.
+
+### 8.1 The model
+
+The class `weekPolicy2` takes `dur_max`, the number of working days, the
+time limit and the seed, but no distance matrix. Its variables and its
+service constraint are those of `weekly_proximity` (items 1 and 2 of 7.1).
+Its objective has two levels, the first always outweighing the second:
+
+1. the fewest points on the busiest day;
+2. then the fewest visits in the week.
+
+CP-SAT searches as in item 4 of 7.1. Without the pairs `y`, the model is
+small enough for CP-SAT to prove its week optimal well before
+`time_limit_s` on the real data.
+
+### 8.2 Limits and results
+
+It has the limits of `weekly_proximity`: it ignores the start state and the
+fleet's capacity and work time. Equal numbers of points per day do not make
+equal work: the length of each day's routes still depends on where its
+points are.
+
+On the real data, with the periodic driver over a 7-day period, 6 trucks of
+8 t, weekends off, `greedy` routing and the default parameters:
+
+| | `weekly_proximity` | `weekly_balanced` |
+| --- | --- | --- |
+| Time | 38 s | 7 s |
+| Visits per week | 351 | 351 |
+| Points on the busiest day | 74 | 71 |
+| Distance | 12 440 km | 13 695 km |
+| Routes | 108 | 117 |
+| Overtime | 98 h | 125 h |
+| Overflowing point-days | 42 | 33 |
+
+Grouping the points by place saves about 9 % of the distance. The busiest
+day also shows that `weekly_proximity` stops at its time limit before its
+second level is optimal: 71 points are enough with the same 351 visits.
+
+## 9. Choosing parameters
 
 Parameters are checked before the method runs: an unknown name, a wrong type
 or a value out of bounds fails with `invalid_param`, and the message names
