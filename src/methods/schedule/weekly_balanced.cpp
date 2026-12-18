@@ -73,7 +73,18 @@ public:
             model.AddLessOrEqual(charge, charge_max);
         }
 
-        model.Minimize(charge_max);
+        // Nombre total de visites sur la semaine
+        LinearExpr total_visites;
+        for (int jour = 0; jour < nb_jours_ouvres; ++jour) {
+            for (int tache = 0; tache < nb_taches; ++tache) {
+                total_visites += x[jour][tache];
+            }
+        }
+
+        // Poids calcule pour que la hierarchie soit stricte :
+        // equilibrage >> visites
+        const int64_t W_CHARGE = int64_t{nb_jours_ouvres} * nb_taches + 1;
+        model.Minimize(LinearExpr(charge_max) * W_CHARGE + total_visites);
 
         SatParameters sat_parameters;
         if (params.get_bool("reproducibility")) {
@@ -120,7 +131,7 @@ Plan schedule_weekly_balanced(const ScheduleRequest& request) {
 MethodInfo weekly_balanced_info() {
     return MethodInfo{
         .name = "weekly_balanced",
-        .description = "Weekly pattern from CP-SAT: minimize the maximum number of tasks per day",
+        .description = "Weekly pattern from CP-SAT: the fewest points on the busiest day, then the fewest visits",
         .params = weekly_params(),
         .builtin = true,
     };

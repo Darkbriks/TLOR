@@ -155,6 +155,19 @@ TEST_CASE("weekly_balanced: minimizes the maximum number of tasks per day") {
     }
 }
 
+TEST_CASE("weekly_balanced: keeps the fewest visits among the most balanced weeks") {
+    auto inst = scattered_instance(3);
+    inst.set_attribute("max_days", {3, 4, 5, NAN});
+    const auto plan = tlor::schedule(inst, weekends_from_monday(), tlor::State::initial(4), 0, 7, "weekly_balanced", none,
+                                     none, nullptr, 6);
+    std::size_t busiest = 0;
+    for (tlor::Day day = 0; day < 7; ++day) {
+        busiest = std::max(busiest, plan.points(day).size());
+    }
+    CHECK(busiest == 2);
+    CHECK(plan.collection_count() == 7);
+}
+
 TEST_CASE("weekly_proximity: the two days off follow the fleet") {
     const auto plan = run(alex_instance(), fleet_off({1, 2, 8, 9}));
     CHECK(plan.points(1).empty());
