@@ -38,7 +38,7 @@ never changes afterwards, except for its named attributes.
 
 **Attributes** are optional per-node arrays attached to an instance by name,
 so a method can receive new data without any change to the library. A value
-of NaN means "not set for this node". Two names have a meaning:
+of NaN means "not set for this node". These names have a meaning:
 
 - `threshold`: the fill rate at which the `threshold` method collects a point,
   and that the `frequency` method keeps each point under (loaded from
@@ -48,6 +48,8 @@ of NaN means "not set for this node". Two names have a meaning:
   reports any gap longer than it.
 - `initial_level_kg`: the waste in each container when a run starts, in kg
   (loaded from `inventory_boundaries.csv`, see the next section).
+- `cluster_id`: the cluster of each point, a positive integer, which the
+  `weekly_clustered` method needs (loaded from `active_points.csv`).
 
 Any other name is free for your own methods.
 

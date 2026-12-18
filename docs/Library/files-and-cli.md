@@ -22,7 +22,7 @@ sidebar:
 
 | File | Columns used | Rules |
 | --- | --- | --- |
-| `active_points.csv` | `point_id`, `capacity_kg`, `is_depot`, `active` | One row per node; the ids are `0 … rows − 1`, each once. An empty `capacity_kg` means 0. Exactly one row has `is_depot` true. An active point needs a positive capacity; the depot must not be active. |
+| `active_points.csv` | `point_id`, `capacity_kg`, `is_depot`, `active`, `cluster_id` (optional) | One row per node; the ids are `0 … rows − 1`, each once. An empty `capacity_kg` means 0. Exactly one row has `is_depot` true. An active point needs a positive capacity; the depot must not be active. When the `cluster_id` column is present, it becomes the `cluster_id` attribute: a positive integer, or empty for none. |
 | `daily_demand.csv` | `point_id`, `date`, `daily_kg` | Day 0 is the earliest date. The dates must have no gap. Only active points may appear, at most once per date; a point-day without a row has no waste. |
 | `point_policy.csv` | `point_id`, `threshold` | Read unless the caller turns it off. Becomes the `threshold` attribute; points without a row, or with an empty value, have none. |
 | `inventory_boundaries.csv` | `point_id`, `initial_inventory_kg` | Read when present. Becomes the `initial_level_kg` attribute, the waste in each container on the first day; points without a row, or with an empty value, have none. Values must be finite and non-negative. |
