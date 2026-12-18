@@ -1,13 +1,9 @@
-#include "methods/methods.hpp"
+#include "methods/schedule/weekly.hpp"
 
-#include <tlor/error.hpp>
-
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <format>
 #include <iostream>
-#include <string>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -149,133 +145,28 @@ public:
 
 namespace tlor {
 
-namespace {
-
-constexpr std::int32_t week = 7;
-constexpr std::int32_t weekdays = 5;
-
-struct Week {
-    std::int32_t working_days;
-    std::int32_t offset;
-};
-
-double finite_or(const std::vector<double>* values, const Node node, const double fallback) {
-    if (values == nullptr) {
-        return fallback;
-    }
-    const double v = (*values)[static_cast<std::size_t>(node)];
-    return std::isfinite(v) ? v : fallback;
-}
-
-std::int32_t longest_gap(const ScheduleRequest& r, const Node point, const double limit) {
-    const std::int32_t days = r.repeat_until - r.start_day + 1;
-    const std::int32_t longest = std::min(days, week);
-    std::vector<double> window(static_cast<std::size_t>(days), 0.0);
-    std::int32_t gap = 0;
-    for (std::int32_t g = 1; g <= longest; ++g) {
-        double worst = 0;
-        for (std::int32_t i = 0; i + g <= days; ++i) {
-            double& sum = window[static_cast<std::size_t>(i)];
-            sum += r.instance.demand().at(r.start_day + i + g - 1, point);
-            worst = std::max(worst, sum);
-        }
-        if (worst > limit) {
-            break;
-        }
-        gap = g;
-    }
-    return gap;
-}
-
-Week week_of(const ScheduleRequest& r) {
-    const Day end = std::min(r.start_day + std::max(r.horizon, week), r.fleet.day_count());
-    for (const std::int32_t working : {week, weekdays}) {
-        for (std::int32_t offset = 0; offset < week; ++offset) {
-            bool fits = true;
-            for (Day day = r.start_day; fits && day < end; ++day) {
-                fits = (day - r.start_day + offset) % week >= working || r.fleet.available_count(day) > 0;
-            }
-            if (fits) {
-                return {.working_days = working, .offset = offset};
-            }
-        }
-    }
-    throw Error(Status::invalid_argument,
-        std::format("week_policy needs trucks every day, or on 5 days in a row then none on the next 2 "
-                    "of each week, and the fleet does neither from day {} to {}",
-                    r.start_day, end - 1));
-}
-
-}
-
-Plan schedule_week_policy(const ScheduleRequest& request) {
-    const Instance& instance = request.instance;
-    if (request.repeat_until >= request.start_day + request.horizon && request.horizon % week != 0) {
-        throw Error(Status::invalid_argument,
-            std::format("week_policy plans whole weeks: a repeated plan needs a horizon that is a multiple of 7, not {}",
-                std::to_string(request.horizon)));
-    }
-    const auto [working_days, offset] = week_of(request);
-    const std::int32_t min_dur_max = week - working_days;
-    const std::vector<Node> points = instance.active_points();
-    Matrix D(points.size(), std::vector<double>(points.size(), 0.0));
-    Vector_int dur_max;
-    {
-        Phase phase(request.report, "dur_max");
-        const double default_threshold = request.params.get_double("threshold");
-        const std::vector<double>* thresholds = request.params.get_bool("use_point_threshold") ? instance.attribute("threshold") : nullptr;
-        const std::vector<double>* max_days = instance.attribute("max_days");
-        std::int64_t unservable = 0;
+Plan schedule_weekly_proximity(const ScheduleRequest& request) {
+    return schedule_weekly(request, "weekly_proximity", [&](const WeeklyProblem& problem) -> std::optional<WeeklyPolicy> {
+        const std::vector<Node>& points = problem.points;
+        Matrix D(points.size(), std::vector<double>(points.size(), 0.0));
         for (std::size_t a = 0; a < points.size(); ++a) {
             for (std::size_t b = 0; b < points.size(); ++b) {
-                D[a][b] = (instance.distance(points[a], points[b]) + instance.distance(points[b], points[a])) / 2;
-            }
-            const Node point = points[a];
-            const double limit = finite_or(thresholds, point, default_threshold) * instance.capacity(point);
-            std::int32_t gap = longest_gap(request, point, limit);
-            if (const double cap = finite_or(max_days, point, 0.0); cap > 0) {
-                gap = std::min(gap, static_cast<std::int32_t>(std::floor(cap)));
-            }
-            if (gap - 1 < min_dur_max) {
-                ++unservable;
-            }
-            dur_max.push_back(std::clamp(gap - 1, min_dur_max, week - 1));
-        }
-        count(request.report, "unservable_points", unservable);
-    }
-    Phase phase(request.report, "solve");
-    weekPolicy policy(request.params, D, std::move(dur_max), working_days);
-    if (!policy.computePolicy()) {
-        throw Error(Status::infeasible, "week_policy: CP-SAT found no week within time_limit_s");
-    }
-    const Policy P = policy.getPolicy();
-    Plan plan(request.start_day, request.horizon);
-    std::int64_t collections = 0;
-    for (Day day = request.start_day; day < plan.end(); ++day) {
-        const auto jour = static_cast<std::size_t>((day - request.start_day + offset) % week);
-        for (std::size_t tache = 0; tache < points.size(); ++tache) {
-            if (P[jour][tache]) {
-                plan.add(day, points[tache]);
-                ++collections;
+                D[a][b] = (request.instance.distance(points[a], points[b]) + request.instance.distance(points[b], points[a])) / 2;
             }
         }
-    }
-    count(request.report, "collections", collections);
-    return plan;
+        weekPolicy policy(request.params, D, problem.dur_max, problem.working_days);
+        if (!policy.computePolicy()) {
+            return std::nullopt;
+        }
+        return policy.getPolicy();
+    });
 }
 
-MethodInfo week_policy_info() {
-    using enum tlor::ParamType;
+MethodInfo weekly_proximity_info() {
     return MethodInfo{
-        .name = "week_policy",
+        .name = "weekly_proximity",
         .description = "Weekly pattern from CP-SAT: fewest visits, then the lightest busiest day, then points close together on the same day",
-        .params = {
-            {.name = "threshold", .type = real, .default_value = 0.85, .min = 1e-9, .max = 1.0, .description = "Fill rate a point must not exceed, from 0 to 1"},
-            {.name = "use_point_threshold", .type = boolean, .default_value = true, .min = std::nullopt, .max = std::nullopt, .description = "Use the per-point 'threshold' attribute when it is set"},
-            {.name = "reproducibility", .type = boolean, .default_value = true, .min = std::nullopt, .max = std::nullopt, .description = "Set the solver to be reproducible"},
-            {.name = "time_limit_s", .type = real, .default_value = 30.0, .min = 1e-9, .max = std::nullopt, .description = "Time CP-SAT may search, in seconds of deterministic time when 'reproducibility' is true, or of wall-clock time when false"},
-            {.name = "seed", .type = integer, .default_value = std::int64_t{0}, .min = 0.0, .max = 2147483647.0, .description = "Seed of CP-SAT's random choices"},
-        },
+        .params = weekly_params(),
         .builtin = true,
     };
 }

@@ -58,10 +58,12 @@ The phases of the built-in pieces:
 | `run_periodic` | `schedule`, `tile_plan`, `loads`, `route`, `final_fill` with counter `final_fill_collections`, `tile_routes`, `route_final_fill` (when the closing added collections), `check`, `evaluate`, `simulate` |
 | `threshold` | `due_days`, counter `collections` |
 | `nearest_neighbour` | `construction`, counter `candidates_evaluated` |
+| `greedy` | `construction` |
+| `clarke_wright` | `construction`, counters `savings_created` and `routes_created` |
 | `shift_day` | `initial_routing`, `search` with counters `moves_evaluated` and `moves_accepted` |
 | `insert_nearby` | `initial_routing`, `insertion` with counter `points_added` |
 | `frequency` | `gaps` with counter `unservable_points`, `assign` with counter `collections` |
-| `week_policy` | `dur_max` with counter `unservable_points`, `solve` with counter `collections` |
+| `weekly_proximity`, `weekly_balanced` | `dur_max` with counter `unservable_points`, `solve` with counter `collections` |
 
 ## 3. Adding phases to a method
 
