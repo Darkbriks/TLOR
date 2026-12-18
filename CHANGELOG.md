@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.3.0...tlor-library-v0.3.1) (2026-12-18)
+
+
+### Features
+
+* integrate week_policy method for weekly scheduling ([#22](https://github.com/Darkbriks/TLOR/issues/22)) ([9b71384](https://github.com/Darkbriks/TLOR/commit/9b713848e8e9bad6d419ce24660b2d430bff5484))
+* **schedule:** add weekly_clustered method ([82c2fce](https://github.com/Darkbriks/TLOR/commit/82c2fce442d75c387d741362adf1d7a06ddf8605))
+* **schedule:** rename week_policy to weekly_proximity and week_policy2 to weekly_balanced ([af6e01d](https://github.com/Darkbriks/TLOR/commit/af6e01dcf7cd2981bc78ec7c1e8d98c6e5c2e5fd))
+
+
+### Bug Fixes
+
+* **routing:** make clarke_wright return its routes when the fleet is short ([be820e4](https://github.com/Darkbriks/TLOR/commit/be820e462173f2ca5c0631e4668b86992a79bf06))
+* **routing:** register clarke_wright and make its test build (close [#31](https://github.com/Darkbriks/TLOR/issues/31)) ([8d3c9fe](https://github.com/Darkbriks/TLOR/commit/8d3c9fe8a54f1b6ff8052162cc9f9cb5cfd9b134))
+* **schedule:** make weekly_balanced keep the fewest visits ([ecbdd77](https://github.com/Darkbriks/TLOR/commit/ecbdd774d796fefe5b170ab573e77d0dbe7cc50b))
+
 ## [0.3.0](https://github.com/Darkbriks/TLOR/compare/tlor-library-v0.2.0...tlor-library-v0.3.0) (2026-12-12)
 
 
