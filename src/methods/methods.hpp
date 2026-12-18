@@ -18,8 +18,8 @@ MethodInfo weekly_proximity_info();
 Plan schedule_weekly_balanced(const ScheduleRequest& request);
 MethodInfo weekly_balanced_info();
 
-Plan schedule_week_policy3(const ScheduleRequest& request);
-MethodInfo week_policy3_info();
+Plan schedule_weekly_clustered(const ScheduleRequest& request);
+MethodInfo weekly_clustered_info();
 
 DayRoutes route_nearest_neighbour(const RouteRequest& request);
 MethodInfo nearest_neighbour_info();
