@@ -173,6 +173,10 @@ The file is found by CMake on its own. After a rebuild, `in_order` is
 available everywhere: `tlor.route(..., "in_order")` in Python, `--route
 in_order` on the command line.
 
+Then give it a section in [Built-in methods](../methods/), with its rules
+and parameters, and a row in the table of phases of
+[Report](../report/#2-what-it-records).
+
 ### 3.3 What the request gives
 
 | Request | Fields |

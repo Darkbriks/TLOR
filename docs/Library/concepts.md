@@ -44,7 +44,7 @@ of NaN means "not set for this node". Two names have a meaning:
   and that the `frequency` method keeps each point under (loaded from
   `point_policy.csv`);
 - `max_days`: the longest gap, in days, allowed between two collections of a
-  point. The `threshold` and `frequency` methods respect it and the checker
+  point. The built-in schedule methods take it into account, and the checker
   reports any gap longer than it.
 - `initial_level_kg`: the waste in each container when a run starts, in kg
   (loaded from `inventory_boundaries.csv`, see the next section).
