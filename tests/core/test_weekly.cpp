@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <set>
 #include <vector>
 
 namespace {
@@ -98,6 +99,10 @@ tlor::Plan run2(const tlor::Instance& inst, const tlor::Fleet& fleet) {
     return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, 7, "weekly_balanced", none, none, nullptr, 6);
 }
 
+tlor::Plan run3(const tlor::Instance& inst, const tlor::Fleet& fleet) {
+    return tlor::schedule(inst, fleet, tlor::State::initial(points + 1), 0, 7, "weekly_clustered", none, none, nullptr, 6);
+}
+
 std::vector<tlor::Day> days_of(const tlor::Plan& plan, tlor::Node point) {
     std::vector<tlor::Day> found;
     for (tlor::Day d = plan.start(); d < plan.end(); ++d) {
@@ -153,6 +158,39 @@ TEST_CASE("weekly_balanced: minimizes the maximum number of tasks per day") {
     for (int point = 0; point < points; ++point) {
         CHECK(longest_cyclic_gap(days_of(plan, point)) <= dur_max[static_cast<std::size_t>(point)] + 1);
     }
+}
+
+TEST_CASE("weekly_clustered: minimizes the maximum number of clusters per day") {
+    auto inst = alex_instance();
+    inst.set_attribute("cluster_id", {1, 1, 2, 1, 1, 2, NAN});
+    const auto plan = run3(inst, weekends_from_monday());
+    const std::vector<int> cluster_ids{1, 1, 2, 1, 1, 2};
+    int maximum_daily_clusters = 0;
+    for (tlor::Day day = 0; day < 5; ++day) {
+        std::set<int> used_clusters;
+        for (const tlor::Node point : plan.points(day)) {
+            used_clusters.insert(cluster_ids[static_cast<std::size_t>(point)]);
+        }
+        maximum_daily_clusters = std::max(maximum_daily_clusters, static_cast<int>(used_clusters.size()));
+    }
+    CHECK(maximum_daily_clusters == 1);
+    CHECK(plan.points(5).empty());
+    CHECK(plan.points(6).empty());
+    const std::vector<int> dur_max{3, 2, 4, 3, 2, 4};
+    for (int point = 0; point < points; ++point) {
+        CHECK(longest_cyclic_gap(days_of(plan, point)) <= dur_max[static_cast<std::size_t>(point)] + 1);
+    }
+}
+
+TEST_CASE("weekly_clustered: keeps the fewest visits among the weeks with the fewest clusters per day") {
+    auto inst = alex_instance();
+    inst.set_attribute("cluster_id", {1, 1, 2, 1, 1, 2, NAN});
+    CHECK(run3(inst, weekends_from_monday()).collection_count() == 14);
+}
+
+TEST_CASE("weekly_clustered: requires cluster ids for active points") {
+    CHECK(tlor::test::status_of([&] { (void)run3(alex_instance(), weekends_from_monday()); }) ==
+          tlor::Status::invalid_argument);
 }
 
 TEST_CASE("weekly_balanced: keeps the fewest visits among the most balanced weeks") {

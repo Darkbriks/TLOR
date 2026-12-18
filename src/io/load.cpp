@@ -27,6 +27,8 @@ struct Points {
     Node depot = 0;
     std::vector<double> capacity_kg;
     std::vector<std::uint8_t> active;
+    std::vector<double> cluster_ids;
+    bool has_cluster_ids = false;
 };
 
 Node point_id(const io::CsvTable& table, std::size_t row, std::size_t column, std::int32_t node_count) {
@@ -44,6 +46,7 @@ Points read_points(const std::filesystem::path& file) {
     const auto capacity = table.column("capacity_kg");
     const auto depot = table.column("is_depot");
     const auto active = table.column("active");
+    const auto cluster = table.find_column("cluster_id");
     if (table.row_count() == 0 || table.row_count() > static_cast<std::size_t>(std::numeric_limits<Node>::max())) {
         invalid(io::shown(file) + " has " + std::to_string(table.row_count()) + " points");
     }
@@ -51,6 +54,8 @@ Points read_points(const std::filesystem::path& file) {
     points.count = static_cast<std::int32_t>(table.row_count());
     points.capacity_kg.assign(table.row_count(), 0);
     points.active.assign(table.row_count(), 0);
+    points.has_cluster_ids = cluster.has_value();
+    points.cluster_ids.assign(table.row_count(), std::numeric_limits<double>::quiet_NaN());
     std::vector<bool> seen(table.row_count(), false);
     std::int32_t depots = 0;
     for (std::size_t row = 0; row < table.row_count(); ++row) {
@@ -62,6 +67,13 @@ Points read_points(const std::filesystem::path& file) {
         seen[index] = true;
         points.capacity_kg[index] = table.number_or(row, capacity, 0);
         points.active[index] = table.boolean(row, active) ? 1 : 0;
+        if (cluster && !table.cell(row, *cluster).empty()) {
+            const auto cluster_id = table.integer(row, *cluster);
+            if (cluster_id <= 0) {
+                invalid(table.where(row, *cluster) + ": cluster_id must be a positive integer");
+            }
+            points.cluster_ids[index] = static_cast<double>(cluster_id);
+        }
         if (table.boolean(row, depot)) {
             points.depot = node;
             ++depots;
@@ -223,6 +235,9 @@ LoadedInstance load_instance(const LoadOptions& options) {
     });
     if (options.load_point_policy) {
         instance.set_attribute("threshold", std::move(thresholds));
+    }
+    if (points.has_cluster_ids) {
+        instance.set_attribute("cluster_id", std::move(points.cluster_ids));
     }
     if (has_initial_levels) {
         instance.set_attribute(std::string(initial_level_attribute), std::move(initial_levels));
